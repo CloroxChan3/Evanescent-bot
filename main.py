@@ -19,6 +19,7 @@ LOG = logging.getLogger("evanescent.discord")
 NO_MENTIONS = discord.AllowedMentions.none()
 SECRET = re.compile(r"[A-Za-z0-9_-]{43}")
 SNOWFLAKE = re.compile(r"[1-9][0-9]{16,19}")
+OWNER_ACTIONS = frozenset({"host", "owner-request", "owner-confirm", "channel"})
 
 
 class BridgeError(Exception):
@@ -78,7 +79,8 @@ def allowed_channel(channel, guild, member):
 
 
 class EvanescentBot(discord.Client):
-    def __init__(self, bridge, guild_id, state_path=None, *, alert_targets=frozenset()):
+    def __init__(self, bridge, guild_id, state_path=None, *, alert_targets=frozenset(),
+                 owner_discord_id=None):
         intents = discord.Intents.none()
         intents.guilds = True
         intents.guild_messages = True
@@ -88,6 +90,10 @@ class EvanescentBot(discord.Client):
         super().__init__(intents=intents, allowed_mentions=NO_MENTIONS)
         self.bridge = bridge
         self.guild_id = guild_id
+        raw_owner = os.getenv("EVANESCENT_DISCORD_OWNER_ID", "") if owner_discord_id is None else str(owner_discord_id)
+        if raw_owner and (not SNOWFLAKE.fullmatch(raw_owner) or int(raw_owner) >= 2**64):
+            raise ValueError("Set EVANESCENT_DISCORD_OWNER_ID to a valid Discord user ID.")
+        self.owner_discord_id = int(raw_owner) if raw_owner else None
         self.guild = discord.Object(id=guild_id)
         self.tree = app_commands.CommandTree(self)
 
@@ -125,8 +131,20 @@ class EvanescentBot(discord.Client):
             if self.modules.moderation_sync:
                 self.modules.sync_moderation.start()
 
+    def is_home_owner(self, interaction):
+        actor = getattr(interaction, "user", None)
+        return (self.owner_discord_id is not None
+                and interaction.guild_id == self.guild_id
+                and getattr(actor, "id", None) == self.owner_discord_id)
+
+    async def refuse_owner(self, interaction):
+        await send_reply(interaction, "Only the configured owner can use this command.", warning=True)
+
     def register_commands(self):
         async def reply(interaction, action, formatter, **data):
+            if action in OWNER_ACTIONS and not self.is_home_owner(interaction):
+                await self.refuse_owner(interaction)
+                return
             await interaction.response.defer(ephemeral=True)
             try:
                 result = formatter(await self.bridge.member(action, interaction, **data))
@@ -140,12 +158,14 @@ class EvanescentBot(discord.Client):
         @self.tree.command(
             guild=self.guild, name="link", description="Link your Evanescent Media account"
         )
+        @app_commands.default_permissions()
         async def link(interaction: discord.Interaction, code: str):
             await reply(interaction, "link", lambda _: "Discord linked.", code=code.strip())
 
         @self.tree.command(
             guild=self.guild, name="storage", description="Privately check your storage"
         )
+        @app_commands.default_permissions()
         async def storage(interaction: discord.Interaction):
             await reply(
                 interaction,
@@ -159,6 +179,7 @@ class EvanescentBot(discord.Client):
         @self.tree.command(
             guild=self.guild, name="host-storage", description="Owner-only storage overview"
         )
+        @app_commands.default_permissions()
         async def host(interaction: discord.Interaction):
             def overview(result):
                 lines = [
@@ -188,6 +209,7 @@ class EvanescentBot(discord.Client):
         @self.tree.command(
             guild=self.guild, name="host-invite", description="Request a Media invite"
         )
+        @app_commands.default_permissions()
         async def invite(interaction: discord.Interaction, email: str):
             await reply(
                 interaction, "owner-request", pending, operation="invite", email=email.strip()
@@ -203,6 +225,7 @@ class EvanescentBot(discord.Client):
                 app_commands.Choice(name="Delete with 30-day recovery", value="delete"),
             ]
         )
+        @app_commands.default_permissions()
         async def account(
             interaction: discord.Interaction, member_id: int, operation: app_commands.Choice[str]
         ):
@@ -219,6 +242,7 @@ class EvanescentBot(discord.Client):
             name="host-confirm",
             description="Approve your pending action with the email code",
         )
+        @app_commands.default_permissions()
         async def confirm(interaction: discord.Interaction, code: str):
             def completed(result):
                 action = result["operation"]
@@ -238,8 +262,11 @@ class EvanescentBot(discord.Client):
         @self.tree.command(
             guild=self.guild, name="blog-channel", description="Set the blog announcement channel"
         )
-        @app_commands.default_permissions(manage_guild=True)
+        @app_commands.default_permissions()
         async def channel(interaction: discord.Interaction, destination: discord.TextChannel):
+            if not self.is_home_owner(interaction):
+                await self.refuse_owner(interaction)
+                return
             actor = interaction.user
             if (
                 not isinstance(actor, discord.Member)

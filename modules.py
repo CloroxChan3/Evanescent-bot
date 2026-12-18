@@ -39,7 +39,7 @@ class Modules:
             if appeals_key == os.getenv("EVANESCENT_DISCORD_CONFIG_KEY"):
                 raise ValueError("Use a separate appeal API key.")
             self.appeals = AppealWorker(
-                bot, self.cases, os.getenv("EVANESCENT_DISCORD_OWNER_ID", ""), appeals_key,
+                bot, self.cases, str(bot.owner_discord_id or ""), appeals_key,
             )
         if moderation_key:
             if moderation_key in {appeals_key, os.getenv("EVANESCENT_DISCORD_CONFIG_KEY")}:
@@ -81,15 +81,16 @@ class Modules:
         if interaction.guild_id != self.bot.guild_id or not self.enabled(module):
             await self.send(interaction, "This module is disabled or unavailable.", warning=True)
             return False
+        owner_override = module == "moderation" and self.bot.is_home_owner(interaction)
         if perm and (not isinstance(interaction.user, discord.Member)
-                     or not getattr(interaction.permissions, perm, False)
+                     or (not owner_override and not getattr(interaction.permissions, perm, False))
                      or not getattr(interaction.app_permissions, perm, False)):
             await self.send(interaction, "You and the bot need the required channel permission.", warning=True)
             return False
         if target is not None:
             actor, guild = interaction.user, interaction.guild
             if (target.id in {actor.id, guild.owner_id, self.bot.user.id}
-                    or (actor.id != guild.owner_id and target.top_role >= actor.top_role)
+                    or (not owner_override and actor.id != guild.owner_id and target.top_role >= actor.top_role)
                     or target.top_role >= guild.me.top_role):
                 await self.send(interaction, "That member is outside your or the bot's role hierarchy.", warning=True)
                 return False
@@ -153,7 +154,6 @@ class Modules:
             return tree.command(name=name, description=description, guild=guild)
 
         @command("ban", "Ban a member")
-        @app_commands.default_permissions(ban_members=True)
         async def ban(i: discord.Interaction, member: discord.Member, reason: str):
             if await self.check(i, "moderation", "ban_members", member):
                 await self.apply_case(
@@ -162,7 +162,6 @@ class Modules:
                 )
 
         @command("kick", "Kick a member")
-        @app_commands.default_permissions(kick_members=True)
         async def kick(i: discord.Interaction, member: discord.Member, reason: str):
             if await self.check(i, "moderation", "kick_members", member):
                 await self.apply_case(
@@ -170,7 +169,6 @@ class Modules:
                 )
 
         @command("timeout", "Timeout a member; zero minutes removes it")
-        @app_commands.default_permissions(moderate_members=True)
         async def timeout(i: discord.Interaction, member: discord.Member, minutes: app_commands.Range[int, 0, 40320], reason: str):
             if await self.check(i, "moderation", "moderate_members", member):
                 await self.defer(i)
@@ -179,13 +177,11 @@ class Modules:
                 await self.send(i, "Timeout updated.")
 
         @command("warn", "Record a moderation warning")
-        @app_commands.default_permissions(moderate_members=True)
         async def warn(i: discord.Interaction, member: discord.Member, reason: str):
             if await self.check(i, "moderation", "moderate_members", member):
                 await self.apply_case(i, member, "warn", reason)
 
         @command("history", "View recent moderation cases for a member")
-        @app_commands.default_permissions(moderate_members=True)
         async def history(i: discord.Interaction, member: discord.Member):
             if not await self.check(i, "moderation", "moderate_members"):
                 return
@@ -197,7 +193,6 @@ class Modules:
             await self.send(i, "\n".join(lines) or "No cases for this member.")
 
         @command("cases", "List moderation cases, including departed members")
-        @app_commands.default_permissions(moderate_members=True)
         async def cases(i: discord.Interaction, user_id: str = "",
                         before: app_commands.Range[int, 1] | None = None):
             if not await self.check(i, "moderation", "moderate_members"):
@@ -214,7 +209,6 @@ class Modules:
             await self.send(i, "\n".join(lines), title="Moderation cases")
 
         @command("case", "View a moderation case and its latest reason edits")
-        @app_commands.default_permissions(moderate_members=True)
         async def case(i: discord.Interaction, number: app_commands.Range[int, 1]):
             if not await self.check(i, "moderation", "moderate_members"):
                 return
@@ -238,14 +232,14 @@ class Modules:
             await self.send(i, "\n".join(lines), title=f"Moderation case #{number}")
 
         @command("case-edit", "Correct a reason without overwriting its edit history")
-        @app_commands.default_permissions(moderate_members=True)
         async def case_edit(i: discord.Interaction, number: app_commands.Range[int, 1], reason: str):
             if not await self.check(i, "moderation", "moderate_members"):
                 return
             try:
                 changed = self.cases.revise(
                     guild=i.guild_id, number=number, editor=i.user.id, reason=reason,
-                    supervisor=i.permissions.manage_guild or i.user.id == i.guild.owner_id,
+                    supervisor=(self.bot.is_home_owner(i) or i.permissions.manage_guild
+                                or i.user.id == i.guild.owner_id),
                 )
             except (LookupError, PermissionError, ValueError) as exc:
                 return await self.send(i, str(exc), warning=True)
@@ -253,7 +247,6 @@ class Modules:
                             if changed else "That reason is already saved.", title=f"Case #{number}")
 
         @command("purge", "Delete recent messages in this channel")
-        @app_commands.default_permissions(manage_messages=True)
         async def purge(i: discord.Interaction, count: app_commands.Range[int, 1, 100]):
             if await self.check(i, "moderation", "manage_messages") and isinstance(i.channel, discord.TextChannel):
                 await i.response.defer(ephemeral=True)
@@ -262,7 +255,6 @@ class Modules:
                 await self.send(i, f"Deleted {len(messages)} messages.")
 
         @command("slowmode", "Set channel slowmode in seconds")
-        @app_commands.default_permissions(manage_channels=True)
         async def slowmode(i: discord.Interaction, seconds: app_commands.Range[int, 0, 21600]):
             if await self.check(i, "moderation", "manage_channels") and isinstance(i.channel, discord.TextChannel):
                 await self.defer(i)
@@ -290,12 +282,10 @@ class Modules:
             await self.send(i, "Channel overwrite updated. Explicit role allowances can still apply.")
 
         @command("lock", "Lock the default role's send permission")
-        @app_commands.default_permissions(manage_roles=True)
         async def lock(i: discord.Interaction):
             await lock_channel(i, True)
 
         @command("unlock", "Restore the previous default-role send permission")
-        @app_commands.default_permissions(manage_roles=True)
         async def unlock(i: discord.Interaction):
             await lock_channel(i, False)
 
@@ -314,10 +304,12 @@ class Modules:
         @command("banner", "View a profile banner")
         async def banner(i: discord.Interaction, user: discord.User):
             if await self.check(i, "utilities"):
-                await self.defer(i)
-                full = await self.bot.fetch_user(user.id)
+                try:
+                    full = await asyncio.wait_for(self.bot.fetch_user(user.id), timeout=1.5)
+                except (discord.HTTPException, TimeoutError):
+                    return await self.send(i, "Couldn't load that banner. Try again.", warning=True)
                 await self.send(i, f"Banner for {full}." if full.banner else "No profile banner.",
-                                image=str(full.banner.url) if full.banner else None)
+                                private=False, image=str(full.banner.url) if full.banner else None)
 
         @command("serverinfo", "View server information and statistics")
         async def serverinfo(i: discord.Interaction):
@@ -403,7 +395,8 @@ class Modules:
                 p = discord.Poll(question=question[:300], duration=timedelta(hours=24))
                 p.add_answer(text=first[:55])
                 p.add_answer(text=second[:55])
-                await i.response.send_message(poll=p, allowed_mentions=NO_MENTIONS)
+                await self.send(i, "Vote below. The poll stays open for 24 hours.",
+                                title="Server poll", private=False, poll=p)
 
         @command("afk", "Set or clear your AFK status")
         async def afk(i: discord.Interaction, reason: str = ""):
@@ -412,7 +405,7 @@ class Modules:
                     self.afk[i.user.id] = reason[:150]
                 else:
                     self.afk.pop(i.user.id, None)
-                await self.send(i, "AFK status updated.")
+                await self.send(i, "AFK status updated.", private=False)
 
         @command("afk-status", "Check a member's AFK status")
         async def afk_status(i: discord.Interaction, member: discord.Member):
@@ -429,7 +422,6 @@ class Modules:
                 await self.send(i, f"Reminder scheduled: {key}")
 
         @command("schedule", "Schedule a one-time channel announcement")
-        @app_commands.default_permissions(manage_guild=True)
         async def schedule(i: discord.Interaction, channel: discord.TextChannel, minutes: app_commands.Range[int, 1, 43200], text: str, repeat_minutes: app_commands.Range[int, 60, 43200] | None = None):
             if await self.check(i, "scheduled", "manage_guild") and channel.permissions_for(i.user).send_messages:
                 key = uuid.uuid4().hex
@@ -446,7 +438,6 @@ class Modules:
                 await self.send(i, "Job not found or not yours.")
 
         @command("custom-set", "Save an administrator-defined text response")
-        @app_commands.default_permissions(manage_guild=True)
         async def custom_set(i: discord.Interaction, name: str, text: str):
             if await self.check(i, "custom", "manage_guild"):
                 if not re.fullmatch(r"[a-z0-9_-]{1,32}", name):
@@ -464,7 +455,6 @@ class Modules:
                     await self.send(i, response, private=False)
 
         @command("custom-delete", "Remove a custom response")
-        @app_commands.default_permissions(manage_guild=True)
         async def custom_delete(i: discord.Interaction, name: str):
             if await self.check(i, "custom", "manage_guild"):
                 self.store.delete("custom", i.guild_id, name)
@@ -493,7 +483,6 @@ class Modules:
                 await self.toggle_role(i)
 
         @command("role-panel", "Post a self-service role button")
-        @app_commands.default_permissions(manage_roles=True)
         async def panel(i: discord.Interaction):
             if await self.check(i, "roles", "manage_roles"):
                 await self.send(i, "Use the button to add or remove the role.", title="Choose your role",

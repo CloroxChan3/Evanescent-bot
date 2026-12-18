@@ -147,6 +147,6 @@ class AlertConfigurationTests(TestCase):
                     share = next(command for command in found if command.name == "alert-share")
                     self.assertEqual([param.name for param in share.parameters],
                                      ["target_server_id", "case_number", "public_reason", "confirm"])
-                    self.assertTrue(share.default_permissions.ban_members)
+                    self.assertIsNone(share.default_permissions)
                     self.assertEqual(bot.tree.get_commands(), [])
         asyncio.run(inspect())

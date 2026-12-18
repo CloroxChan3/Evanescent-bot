@@ -70,7 +70,7 @@ Run one bot process per state database. Test on a private server first; live Dis
 
 ## Reply visibility
 
-Command replies use blue Evanescent embeds; permission errors use amber private cards. Public utilities include ping, uptime, avatars, basic user/server information, timestamps, and help. A public reply falls back to plain text if the bot cannot embed links in that channel. Polls stay native so members can vote, and the role panel keeps its button.
+Command replies use blue Evanescent embeds; permission errors use amber private cards. Public utilities include ping, uptime, avatars, basic user/server information, timestamps, and help. A public reply falls back to plain text if the bot cannot embed links in that channel. Polls include an embed and keep Discord's native voting controls. The role panel keeps its button.
 
 Media linking, storage, owner actions, personal settings, bookmarks, and ticket contents stay private. The embed change does not enable modules, grant permissions, or change where scheduled posts go.
 
@@ -106,3 +106,15 @@ Before enabling live, test with two private guilds and a synthetic case. Check b
 Set a dedicated `EVANESCENT_DISCORD_MODERATION_KEY` on both the bot and the website to mirror case records into the private dashboard and process its unban queue. This key must differ from the member, publisher, bot settings, and appeal keys. Case reasons are visible only in the staff tools and Discord's own audit log.
 
 The worker checks its own case log and fetches the current Discord ban before unbanning. It checks the original Discord audit reason, not an edited case note, so an unrelated or newer ban is left alone. An uncertain result is not retried automatically. Do not enable the worker in production before a private test guild verifies the bot's permission and the actual Discord ban reason round trip.
+
+### Owner Discord account
+
+Set `EVANESCENT_DISCORD_OWNER_ID` to the same Discord user ID in the bot and Media service. Without it, the owner commands are disabled. The bot checks the actual interaction user and home server; Media independently checks the configured ID and the verified owner account link. Invite and account actions still need the email confirmation code.
+
+In the home server only, the configured owner can pass the bot's moderation-role check even if a lower moderator role would not. Discord's server command settings, the bot's own permissions and role hierarchy, disabled modules, appeal review rules, and receiving-server consent still apply.
+
+### Command visibility
+
+Non-Media commands are visible by default in the servers where their modules are registered. Visibility does not grant permission to run a moderation command or enable a module. Regular utility results and voting cards are public; errors, case details, reminders, bookmarks, tickets, and Evanescent Media replies stay private. If Discord won't allow a public embed in a channel, the bot uses a plain-text fallback.
+
+Discord hides Media commands from ordinary members by default. Discord administrators may still see those command names; the bot and website reject owner commands unless the actual user is the configured owner. Server integrations can override picker visibility, not the bot's authorization.

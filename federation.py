@@ -149,6 +149,8 @@ class Federation:
     async def owner_guild(self, interaction):
         if interaction.guild_id not in self.targets | {self.source}:
             raise AlertError("This server is not configured for federation.")
+        if interaction.guild_id == self.source and not self.bot.is_home_owner(interaction):
+            raise AlertError("Only the configured home-server owner can change consent.")
         guild = await self.fresh_guild(interaction.guild_id)
         if interaction.user.id != guild.owner_id:
             raise AlertError("Only the current server owner can change consent.")
@@ -249,7 +251,6 @@ class Federation:
 
         @command("alert-share", "Review and relay an applied ban with a new shareable reason",
                  guilds=[home])
-        @app_commands.default_permissions(ban_members=True)
         @app_commands.describe(public_reason="Write a new reason safe to share. No private details.",
                                confirm="Set to True to send the reason and user ID to another server.")
         async def share(interaction: discord.Interaction, target_server_id: str, case_number: int,
