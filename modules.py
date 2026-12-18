@@ -18,6 +18,7 @@ from discord.ext import tasks
 from appeals import AppealBridgeError, AppealWorker
 from configuration import defaults, validate
 from moderation import ModerationCases, clean_reason
+from moderation_sync import ModerationWorker
 from replies import send_reply
 from store import Store
 
@@ -31,6 +32,8 @@ class Modules:
         self.store = Store(state_path)
         self.cases = ModerationCases(self.store.db)
         self.appeals = None
+        self.moderation_sync = None
+        moderation_key = os.getenv("EVANESCENT_DISCORD_MODERATION_KEY", "")
         appeals_key = os.getenv("EVANESCENT_DISCORD_APPEAL_KEY", "")
         if appeals_key:
             if appeals_key == os.getenv("EVANESCENT_DISCORD_CONFIG_KEY"):
@@ -38,6 +41,10 @@ class Modules:
             self.appeals = AppealWorker(
                 bot, self.cases, os.getenv("EVANESCENT_DISCORD_OWNER_ID", ""), appeals_key,
             )
+        if moderation_key:
+            if moderation_key in {appeals_key, os.getenv("EVANESCENT_DISCORD_CONFIG_KEY")}:
+                raise ValueError("Use a separate moderation dashboard API key.")
+            self.moderation_sync = ModerationWorker(bot, self.cases, moderation_key)
         self.config = defaults()
         self.last_refresh = 0
         self.started = time.monotonic()
@@ -592,6 +599,15 @@ class Modules:
                 await self.send(i, str(data["translatedText"]))
         except (aiohttp.ClientError, ValueError, KeyError, TimeoutError):
             await self.send(i, "Translation provider unavailable.")
+
+    @tasks.loop(seconds=30)
+    async def sync_moderation(self):
+        if not self.moderation_sync or not self.bot.is_ready():
+            return
+        try:
+            await self.moderation_sync.run()
+        except AppealBridgeError:
+            LOG.warning("Moderation dashboard sync failed.")
 
     @tasks.loop(seconds=30)
     async def check_appeals(self):

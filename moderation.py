@@ -13,8 +13,9 @@ def utc_now():
 
 def clean_reason(reason):
     reason = reason.strip()
-    if not 1 <= len(reason) <= 400:
-        raise ValueError("Enter a reason between 1 and 400 characters.")
+    if (not 1 <= len(reason) <= 400 or len(reason.encode("utf-16-le")) > 800
+            or any(ord(char) < 32 and char not in "\n\t" for char in reason)):
+        raise ValueError("Enter a plain-text reason of up to 400 characters.")
     return reason
 
 
@@ -37,6 +38,13 @@ class ModerationCases:
             );
             CREATE INDEX IF NOT EXISTS moderation_reason_case
                 ON moderation_reason_edit (guild, number, id);
+            CREATE TABLE IF NOT EXISTS moderation_snapshot (
+                guild TEXT NOT NULL, number INTEGER NOT NULL, revision INTEGER NOT NULL,
+                exported_revision INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (guild, number)
+            );
+            INSERT OR IGNORE INTO moderation_snapshot(guild, number, revision)
+                SELECT guild, number, 1 FROM moderation_case;
             CREATE TABLE IF NOT EXISTS moderation_ban_export (
                 guild TEXT NOT NULL, number INTEGER NOT NULL, applied_at TEXT NOT NULL,
                 exported INTEGER NOT NULL DEFAULT 0,
@@ -64,7 +72,39 @@ class ModerationCases:
                 (str(guild), number, str(subject), str(actor), action, reason, utc_now(),
                  "applied" if action == "warn" else "pending"),
             )
+            self.touch(guild, number)
         return number
+
+    def touch(self, guild, number):
+        self.db.execute(
+            """INSERT INTO moderation_snapshot(guild, number, revision) VALUES (?, ?, 1)
+               ON CONFLICT(guild, number) DO UPDATE SET revision=revision+1""",
+            (str(guild), number),
+        )
+
+    def pending_snapshots(self, guild):
+        query = self.db.cursor()
+        query.row_factory = sqlite3.Row
+        return query.execute(
+            """SELECT c.*, s.revision FROM moderation_snapshot s
+               JOIN moderation_case c ON c.guild=s.guild AND c.number=s.number
+               WHERE s.guild=? AND s.revision>s.exported_revision ORDER BY c.number LIMIT 10""",
+            (str(guild),),
+        ).fetchall()
+
+    def mark_snapshot(self, guild, number, revision):
+        with self.db:
+            self.db.execute(
+                """UPDATE moderation_snapshot SET exported_revision=MAX(exported_revision, ?)
+                   WHERE guild=? AND number=?""", (revision, str(guild), number),
+            )
+
+    def original_reason(self, guild, number):
+        row = self.db.execute(
+            """SELECT previous FROM moderation_reason_edit
+               WHERE guild=? AND number=? ORDER BY id LIMIT 1""", (str(guild), number),
+        ).fetchone()
+        return row[0] if row else self.get(guild, number)["reason"]
 
     def finish(self, guild, number, status):
         if status not in OUTCOMES:
@@ -74,6 +114,8 @@ class ModerationCases:
                 "UPDATE moderation_case SET status=? WHERE guild=? AND number=? AND status='pending'",
                 (status, str(guild), number),
             )
+            if updated.rowcount == 1:
+                self.touch(guild, number)
             if updated.rowcount == 1 and status == "applied":
                 self.db.execute(
                     """INSERT INTO moderation_ban_export (guild, number, applied_at)
@@ -140,6 +182,7 @@ class ModerationCases:
                 "UPDATE moderation_case SET reason=? WHERE guild=? AND number=?",
                 (reason, str(guild), number),
             )
+            self.touch(guild, number)
         return True
 
     def edits(self, guild, number):

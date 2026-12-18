@@ -100,3 +100,9 @@ The alert includes the home server ID, Discord user ID, historical ban time and 
 Either owner can run `/alert-opt-out` to reset both votes; on the home server include the receiving ID. This blocks new sends, not those already in flight. Editing the local case does not alter an earlier alert; earlier alerts are snapshots. Contact the receiving moderators to post a correction or remove their copy if needed. Neither the case editor nor opt-out deletes a sent alert. For a permanent disconnect, revoke while still connected, remove the target from the environment, and remove the bot from the receiving server to clear its command menu. Removing a target only from the environment prevents processing but can leave its old commands visible until removed. There is no separate dashboard or automatic retention job in this staged version.
 
 Before enabling live, test with two private guilds and a synthetic case. Check both owners' opt-in and opt-out, confirm partner members cannot view the intake channel, and verify that the destination receives only the alert above. Local tests use fakes and do not verify Discord's live interaction registration or permissions.
+
+### Moderation dashboard
+
+Set a dedicated `EVANESCENT_DISCORD_MODERATION_KEY` on both the bot and the website to mirror case records into the private dashboard and process its unban queue. This key must differ from the member, publisher, bot settings, and appeal keys. Case reasons are visible only in the staff tools and Discord's own audit log.
+
+The worker checks its own case log and fetches the current Discord ban before unbanning. It checks the original Discord audit reason, not an edited case note, so an unrelated or newer ban is left alone. An uncertain result is not retried automatically. Do not enable the worker in production before a private test guild verifies the bot's permission and the actual Discord ban reason round trip.
