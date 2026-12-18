@@ -11,6 +11,8 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
+from modules import Modules
+
 LOG = logging.getLogger("evanescent.discord")
 NO_MENTIONS = discord.AllowedMentions.none()
 SECRET = re.compile(r"[A-Za-z0-9_-]{43}")
@@ -74,19 +76,40 @@ def allowed_channel(channel, guild, member):
 
 
 class EvanescentBot(discord.Client):
-    def __init__(self, bridge, guild_id):
+    def __init__(self, bridge, guild_id, state_path=None):
         intents = discord.Intents.none()
         intents.guilds = True
+        intents.guild_messages = True
+        intents.voice_states = True
+        intents.members = os.getenv("EVANESCENT_MEMBER_INTENT") == "1"
+        intents.message_content = os.getenv("EVANESCENT_MESSAGE_INTENT") == "1"
         super().__init__(intents=intents, allowed_mentions=NO_MENTIONS)
         self.bridge = bridge
         self.guild_id = guild_id
         self.guild = discord.Object(id=guild_id)
         self.tree = app_commands.CommandTree(self)
+
+        @self.tree.error
+        async def command_error(interaction, error):
+            LOG.warning("Discord command failed: %s", type(error).__name__)
+            if interaction.response.is_done():
+                await interaction.followup.send("The command could not be completed. Check bot permissions.", ephemeral=True)
+            else:
+                await interaction.response.send_message("The command could not be completed. Check bot permissions.", ephemeral=True)
+
         self.register_commands()
+        self.modules = Modules(self, state_path) if state_path else None
 
     async def setup_hook(self):
         await self.tree.sync(guild=self.guild)
+        if self.modules:
+            await self.tree.sync()  # Clear old global commands if user installs are disabled.
         self.announce.start()
+        if self.modules:
+            self.add_view(self.modules.role_view())
+            self.modules.refresh.start()
+            self.modules.dispatch.start()
+            self.modules.feeds.start()
 
     def register_commands(self):
         async def reply(interaction, action, formatter, **data):
@@ -299,8 +322,61 @@ class EvanescentBot(discord.Client):
     async def wait_until_online(self):
         await self.wait_until_ready()
 
+    async def on_member_join(self, member):
+        if self.modules:
+            await self.modules.member_join(member)
+
+    async def on_member_remove(self, member):
+        if self.modules:
+            await self.modules.member_remove(member)
+
+    async def on_message(self, message):
+        if self.modules:
+            await self.modules.message(message)
+
+    async def on_voice_state_update(self, member, before, after):
+        if self.modules:
+            await self.modules.voice(member, before, after)
+
+    async def on_raw_message_delete(self, payload):
+        if self.modules and payload.guild_id == self.guild_id:
+            # IDs only; never retain deleted content.
+            await self.modules.log(f"Message deleted: {payload.message_id} in {payload.channel_id}")
+
+    async def on_raw_message_edit(self, payload):
+        if self.modules and payload.guild_id == self.guild_id:
+            await self.modules.log(f"Message updated: {payload.message_id} in {payload.channel_id}")
+
+    async def on_guild_role_create(self, role):
+        if self.modules and role.guild.id == self.guild_id:
+            await self.modules.log(f"Role created: {role.id}")
+
+    async def on_guild_role_delete(self, role):
+        if self.modules and role.guild.id == self.guild_id:
+            await self.modules.log(f"Role deleted: {role.id}")
+
+    async def on_guild_role_update(self, before, after):
+        if self.modules and after.guild.id == self.guild_id:
+            await self.modules.log(f"Role updated: {after.id}")
+
+    async def on_guild_channel_create(self, channel):
+        if self.modules and channel.guild.id == self.guild_id:
+            await self.modules.log(f"Channel created: {channel.id}")
+
+    async def on_guild_channel_delete(self, channel):
+        if self.modules and channel.guild.id == self.guild_id:
+            await self.modules.log(f"Channel deleted: {channel.id}")
+
+    async def on_guild_channel_update(self, before, after):
+        if self.modules and after.guild.id == self.guild_id:
+            await self.modules.log(f"Channel updated: {after.id}")
+
     async def close(self):
         self.announce.cancel()
+        if self.modules:
+            for loop in (self.modules.refresh, self.modules.dispatch, self.modules.feeds):
+                loop.cancel()
+            self.modules.store.close()
         await super().close()
 
 
@@ -326,9 +402,14 @@ async def main():
         )
     ):
         raise SystemExit("Check the guild, separate API keys, and Media origin.")
+    config_key = os.getenv("EVANESCENT_DISCORD_CONFIG_KEY", "")
+    if config_key and (not SECRET.fullmatch(config_key) or config_key in {member_key, publisher_key}):
+        raise SystemExit("Use a separate configuration API key.")
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
         bridge = Bridge(session, origin, int(guild), member_key, publisher_key)
-        async with EvanescentBot(bridge, int(guild)) as bot:
+        async with EvanescentBot(
+            bridge, int(guild), os.getenv("EVANESCENT_BOT_STATE", "state/bot.sqlite3")
+        ) as bot:
             await bot.start(os.environ["DISCORD_BOT_TOKEN"])
 
 

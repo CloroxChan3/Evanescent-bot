@@ -39,3 +39,31 @@ Start with one worker and configure its destination before publishing. Restrict 
 Use the member ID from `/host-storage`. Media emails a one-time code from its configured no-reply address to your verified owner address. It expires after five minutes or five wrong guesses, and only approves the operation you requested. A new request replaces the previous code. Paste the code into `/host-confirm`, not a channel message. The bot never emails invitations to the invitee.
 
 Suspension stops sign-in and revokes upload keys. Deletion also turns off share links and starts a 30-day recovery window. Restore access before the deadline if needed; old share links and keys stay off. The website retains files privately during recovery. Set up a daily `python manage.py purge_deleted_members --apply` job only after staging and approving the release. It removes expired inactive member accounts and vault files, not backups. Run it without `--apply` to see the count without deleting anything.
+
+## Modular server features
+
+The existing Media commands keep their original identity checks, owner email approval, and publisher key. Server modules are separate and default **off**. The module configuration is fetched from the owner-only dashboard at `https://img.evanescent.cool/admin/bot/`; the apex site can link there without sharing session cookies. This release is scoped to the configured single guild. Optional global user-install commands are restricted to non-administrative utilities.
+
+Set a third independent 43-character secret, `EVANESCENT_DISCORD_CONFIG_KEY`, in **both** services. With the key absent or configuration stale for 90 seconds, new modules fail closed. The existing Media bridge still works. The dashboard shows configuration sync, not guaranteed gateway health.
+
+| Module | Commands or events |
+| --- | --- |
+| Moderation | ban, kick, timeout, warn, history, purge, slowmode, lock, unlock |
+| AutoMod | Message-rate detection, blocked terms, common links; join-rate alert (not an automatic raid lockdown) |
+| Logs | Member joins/leaves, message edits/deletes (IDs only), role and channel changes, reports, moderation events |
+| Welcome | Configurable welcome/farewell messages |
+| Roles | Automatic zero-permission role, self-service role and persistent button |
+| Voice | Join-to-create temporary channel and empty-room cleanup |
+| Utilities | avatar, banner, userinfo, serverinfo, ping, uptime, timestamp, poll, AFK and AFK status, help |
+| Tickets | Private channel, explicit transcript export (latest 500 messages, no attachments), close |
+| Scheduled | Personal DM reminder, one-time or recurring channel announcement, cancel |
+| Bookmarks | Private message context-menu bookmark, list, delete |
+| Custom | Saved administrator-defined text responses |
+| Feeds | Approved RSS feeds, public GitHub latest release and default-branch commit polling; no backlog |
+| Translation | Consent-required explicit text via configured HTTPS LibreTranslate-compatible endpoint |
+
+Modules need granular Discord permissions (Manage Messages, Moderate Members, Kick/Ban Members, Manage Roles, Manage Channels, Move Members, Read Message History as applicable). Do not grant Administrator. Enable the **Server Members** privileged intent in Discord's developer portal and set `EVANESCENT_MEMBER_INTENT=1` for joins, welcomes, autoroles. Enable the **Message Content** privileged intent and set `EVANESCENT_MESSAGE_INTENT=1` for content filtering and ticket transcripts. Configure logging with a private moderation-only channel for join-rate alerts and reports. Role automation rejects any role with server permissions or explicit channel permission grants. Temporary rooms inherit the lobby's category visibility. Members with explicit channel permissions may still send in a locked default-role channel.
+
+Global user-install utilities are opt-in with `EVANESCENT_USER_INSTALL=1`; enable User Install in the Developer Portal. Commands: `/my-ping`, `/my-avatar`, `/my-bookmarks`, and Save private bookmark. Translation requires `EVANESCENT_TRANSLATION_URL` (prefer a self-hosted LibreTranslate HTTPS endpoint); only submit text you are permitted to share. No message context-menu translation sends other people's text automatically. The bot stores bookmark URLs, warnings, pending jobs, custom responses, feed cursors and temporary channel IDs in `EVANESCENT_BOT_STATE` (default `state/bot.sqlite3`). Protect/backup that file, do not commit it, and configure deletion/retention policies before a public rollout. No raw chat bodies are collected by event logs. Ticket transcripts are explicitly exported by a participant, not retained in bot storage.
+
+Run one bot process per state database. Test on a private server first; live Discord and production web deployment require separate approval and credentials. If upgrading from the bridge-only release, install the website migration first. Bot modules default off; enable one at a time after checking permissions. Community engagement systems (leveling, starboard, birthday automation, giveaways and daily questions) are excluded.
