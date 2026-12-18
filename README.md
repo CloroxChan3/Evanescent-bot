@@ -73,3 +73,13 @@ Run one bot process per state database. Test on a private server first; live Dis
 Command replies use blue Evanescent embeds; permission errors use amber private cards. Public utilities include ping, uptime, avatars, basic user/server information, timestamps, and help. A public reply falls back to plain text if the bot cannot embed links in that channel. Polls stay native so members can vote, and the role panel keeps its button.
 
 Media linking, storage, owner actions, personal settings, bookmarks, and ticket contents stay private. The embed change does not enable modules, grant permissions, or change where scheduled posts go.
+
+## Moderation cases
+
+Warn, ban, and kick require a reason and record a number for the case in that server. The reason stays in the private case record rather than the log channel. A failed or uncertain Discord action is not reported as applied.
+
+- `/cases`: list recent cases. Filter by Discord user ID even after a member leaves, or use `before` to page back.
+- `/case`: read the reason and its most recent edits.
+- `/case-edit`: correct the reason. Only the moderator who issued the case or a server manager can edit it. The old reason, editor, and time stay in the record. This does not rewrite Discord’s own audit log.
+
+Older warnings still appear under `/history`; the case log covers new actions. The case log uses the bot’s existing SQLite database. Back up that state before upgrading.

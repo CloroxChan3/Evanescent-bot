@@ -16,6 +16,7 @@ from discord import app_commands
 from discord.ext import tasks
 
 from configuration import defaults, validate
+from moderation import ModerationCases, clean_reason
 from replies import send_reply
 from store import Store
 
@@ -27,6 +28,7 @@ class Modules:
     def __init__(self, bot, state_path):
         self.bot = bot
         self.store = Store(state_path)
+        self.cases = ModerationCases(self.store.db)
         self.config = defaults()
         self.last_refresh = 0
         self.started = time.monotonic()
@@ -81,6 +83,43 @@ class Modules:
         if not interaction.response.is_done():
             await interaction.response.defer(ephemeral=True)
 
+    @staticmethod
+    def case_lines(rows):
+        return [
+            f"**#{row['number']}** · {row['action']} · {row['status']} · {row['subject']} · "
+            f"{discord.utils.escape_markdown(row['reason'][:120])}"
+            for row in rows
+        ]
+
+    async def apply_case(self, interaction, member, action, reason, perform=None):
+        try:
+            reason = clean_reason(reason)
+        except ValueError as exc:
+            await self.send(interaction, str(exc), warning=True)
+            return
+
+        await self.defer(interaction)
+        guild = interaction.guild_id
+        number = self.cases.begin(guild=guild, subject=member.id, actor=interaction.user.id,
+                                  action=action, reason=reason)
+        if perform is not None:
+            try:
+                await perform(f"Case #{number}: {reason}")
+            except discord.HTTPException as exc:
+                outcome = "failed" if 400 <= exc.status < 500 else "unverified"
+                self.cases.finish(guild, number, outcome)
+                await self.send(interaction, f"Discord action {outcome}. Check case #{number}.",
+                                warning=True)
+                return
+            except (TimeoutError, OSError):
+                self.cases.finish(guild, number, "unverified")
+                await self.send(interaction, f"Check Discord before retrying case #{number}.",
+                                warning=True)
+                return
+            self.cases.finish(guild, number, "applied")
+        await self.log(f"Moderation case #{number}: {action} applied to user {member.id}.")
+        await self.send(interaction, f"{action.capitalize()} recorded in case #{number}.")
+
     async def log(self, message):
         if self.enabled("logging"):
             channel = self.channel("log_channel")
@@ -101,19 +140,18 @@ class Modules:
         @app_commands.default_permissions(ban_members=True)
         async def ban(i: discord.Interaction, member: discord.Member, reason: str):
             if await self.check(i, "moderation", "ban_members", member):
-                await self.defer(i)
-                await member.ban(reason=reason[:400], delete_message_seconds=0)
-                await self.log(f"Ban: {member.id} by {i.user.id}")
-                await self.send(i, "Member banned.")
+                await self.apply_case(
+                    i, member, "ban", reason,
+                    lambda audit_reason: member.ban(reason=audit_reason, delete_message_seconds=0),
+                )
 
         @command("kick", "Kick a member")
         @app_commands.default_permissions(kick_members=True)
         async def kick(i: discord.Interaction, member: discord.Member, reason: str):
             if await self.check(i, "moderation", "kick_members", member):
-                await self.defer(i)
-                await member.kick(reason=reason[:400])
-                await self.log(f"Kick: {member.id} by {i.user.id}")
-                await self.send(i, "Member kicked.")
+                await self.apply_case(
+                    i, member, "kick", reason, lambda audit_reason: member.kick(reason=audit_reason)
+                )
 
         @command("timeout", "Timeout a member; zero minutes removes it")
         @app_commands.default_permissions(moderate_members=True)
@@ -128,16 +166,75 @@ class Modules:
         @app_commands.default_permissions(moderate_members=True)
         async def warn(i: discord.Interaction, member: discord.Member, reason: str):
             if await self.check(i, "moderation", "moderate_members", member):
-                self.store.put("warning", member.id, str(time.time()), {"reason": reason[:500], "actor": str(i.user.id)})
-                await self.log(f"Warning: {member.id} by {i.user.id}")
-                await self.send(i, "Warning recorded.")
+                await self.apply_case(i, member, "warn", reason)
 
-        @command("history", "View recorded warnings")
+        @command("history", "View recent moderation cases for a member")
         @app_commands.default_permissions(moderate_members=True)
         async def history(i: discord.Interaction, member: discord.Member):
-            if await self.check(i, "moderation", "moderate_members"):
-                rows = self.store.items("warning", member.id)[-10:]
-                await self.send(i, "\n".join(f"{datetime.fromtimestamp(float(t),timezone.utc):%Y-%m-%d}: {row['reason']}" for t,row in rows) or "No warnings.")
+            if not await self.check(i, "moderation", "moderate_members"):
+                return
+            current = self.cases.list(i.guild_id, member.id)
+            legacy = self.store.items("warning", member.id)[-10:]
+            lines = self.case_lines(current)
+            lines += [f"Legacy warning · {discord.utils.escape_markdown(row['reason'][:150])}"
+                      for _, row in reversed(legacy)]
+            await self.send(i, "\n".join(lines) or "No cases for this member.")
+
+        @command("cases", "List moderation cases, including departed members")
+        @app_commands.default_permissions(moderate_members=True)
+        async def cases(i: discord.Interaction, user_id: str = "",
+                        before: app_commands.Range[int, 1] | None = None):
+            if not await self.check(i, "moderation", "moderate_members"):
+                return
+            user_id = user_id.strip()
+            if user_id and not re.fullmatch(r"[1-9][0-9]{16,19}", user_id):
+                return await self.send(i, "Enter a Discord user ID.", warning=True)
+            rows = self.cases.list(i.guild_id, user_id or None, before=before or 2**53)
+            if not rows:
+                return await self.send(i, "No matching cases.")
+            lines = self.case_lines(rows)
+            if len(rows) == 10:
+                lines.append(f"Use before: {rows[-1]['number']} to see older cases.")
+            await self.send(i, "\n".join(lines), title="Moderation cases")
+
+        @command("case", "View a moderation case and its latest reason edits")
+        @app_commands.default_permissions(moderate_members=True)
+        async def case(i: discord.Interaction, number: app_commands.Range[int, 1]):
+            if not await self.check(i, "moderation", "moderate_members"):
+                return
+            row = self.cases.get(i.guild_id, number)
+            if row is None:
+                return await self.send(i, "Case not found in this server.", warning=True)
+            edits = self.cases.edits(i.guild_id, number)[:4]
+            lines = [
+                f"**Action:** {row['action']} ({row['status']})",
+                f"**User ID:** {row['subject']} · **Moderator ID:** {row['actor']}",
+                f"**Reason:** {discord.utils.escape_markdown(row['reason'])}",
+            ]
+            if edits:
+                lines.append("**Latest reason edits**")
+                lines.extend(
+                    f"{edit['created'][:10]} · {edit['editor']} · "
+                    f"{discord.utils.escape_markdown(edit['previous'])} → "
+                    f"{discord.utils.escape_markdown(edit['replacement'])}"
+                    for edit in edits
+                )
+            await self.send(i, "\n".join(lines), title=f"Moderation case #{number}")
+
+        @command("case-edit", "Correct a reason without overwriting its edit history")
+        @app_commands.default_permissions(moderate_members=True)
+        async def case_edit(i: discord.Interaction, number: app_commands.Range[int, 1], reason: str):
+            if not await self.check(i, "moderation", "moderate_members"):
+                return
+            try:
+                changed = self.cases.revise(
+                    guild=i.guild_id, number=number, editor=i.user.id, reason=reason,
+                    supervisor=i.permissions.manage_guild or i.user.id == i.guild.owner_id,
+                )
+            except (LookupError, PermissionError, ValueError) as exc:
+                return await self.send(i, str(exc), warning=True)
+            await self.send(i, "Reason updated. The original is still in the audit history."
+                            if changed else "That reason is already saved.", title=f"Case #{number}")
 
         @command("purge", "Delete recent messages in this channel")
         @app_commands.default_permissions(manage_messages=True)
