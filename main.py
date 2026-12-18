@@ -1,0 +1,337 @@
+"""Run the Evanescent Discord bridge in a single configured server."""
+
+import asyncio
+import logging
+import os
+import re
+from urllib.parse import urlsplit
+
+import aiohttp
+import discord
+from discord import app_commands
+from discord.ext import tasks
+
+LOG = logging.getLogger("evanescent.discord")
+NO_MENTIONS = discord.AllowedMentions.none()
+SECRET = re.compile(r"[A-Za-z0-9_-]{43}")
+SNOWFLAKE = re.compile(r"[1-9][0-9]{16,19}")
+
+
+class BridgeError(Exception):
+    pass
+
+
+class Bridge:
+    def __init__(self, session, origin, guild, member_key, publisher_key):
+        self.session = session
+        self.origin = origin
+        self.guild = str(guild)
+        self.keys = {"member": member_key, "publisher": publisher_key}
+
+    async def call(self, scope, action, **data):
+        try:
+            async with self.session.post(
+                f"{self.origin}/api/discord/v1/{scope}/{action}/",
+                json={"guild_id": self.guild, **data},
+                headers={"Authorization": f"Bearer {self.keys[scope]}"},
+                allow_redirects=False,
+            ) as response:
+                if response.status not in {200, 400, 403, 404, 409}:
+                    raise BridgeError("Media couldn't complete the request.")
+                if response.content_type != "application/json":
+                    raise BridgeError("The Discord bridge isn't available.")
+                value = await response.json()
+                if not isinstance(value, dict):
+                    raise BridgeError("Media returned an invalid response.")
+                if response.status != 200:
+                    message = value.get("error")
+                    raise BridgeError(
+                        message
+                        if isinstance(message, str)
+                        else "Media couldn't complete the request."
+                    )
+                return value
+        except (ValueError, RecursionError):
+            raise BridgeError("Media returned an invalid response.") from None
+        except (aiohttp.ClientError, TimeoutError):
+            raise BridgeError("The Discord bridge couldn't reach Media.") from None
+
+    async def member(self, action, interaction, **data):
+        if interaction.guild_id != int(self.guild):
+            raise BridgeError("Use this command in the configured server.")
+        return await self.call("member", action, user_id=str(interaction.user.id), **data)
+
+
+def gigabytes(size):
+    return f"{size / 1_000_000_000:.3f} GB"
+
+
+def allowed_channel(channel, guild, member):
+    if not isinstance(channel, discord.TextChannel) or channel.guild.id != guild or member is None:
+        return False
+    rights = channel.permissions_for(member)
+    return rights.view_channel and rights.send_messages and rights.embed_links
+
+
+class EvanescentBot(discord.Client):
+    def __init__(self, bridge, guild_id):
+        intents = discord.Intents.none()
+        intents.guilds = True
+        super().__init__(intents=intents, allowed_mentions=NO_MENTIONS)
+        self.bridge = bridge
+        self.guild_id = guild_id
+        self.guild = discord.Object(id=guild_id)
+        self.tree = app_commands.CommandTree(self)
+        self.register_commands()
+
+    async def setup_hook(self):
+        await self.tree.sync(guild=self.guild)
+        self.announce.start()
+
+    def register_commands(self):
+        async def reply(interaction, action, formatter, **data):
+            await interaction.response.defer(ephemeral=True)
+            try:
+                result = formatter(await self.bridge.member(action, interaction, **data))
+            except BridgeError as exc:
+                result = str(exc)
+            except (KeyError, ValueError, TypeError):
+                result = "Media returned an invalid response."
+            await interaction.followup.send(result, ephemeral=True, allowed_mentions=NO_MENTIONS)
+
+        @self.tree.command(
+            guild=self.guild, name="link", description="Link your Evanescent Media account"
+        )
+        async def link(interaction: discord.Interaction, code: str):
+            await reply(interaction, "link", lambda _: "Discord linked.", code=code.strip())
+
+        @self.tree.command(
+            guild=self.guild, name="storage", description="Privately check your storage"
+        )
+        async def storage(interaction: discord.Interaction):
+            await reply(
+                interaction,
+                "storage",
+                lambda row: (
+                    f"{gigabytes(row['used_bytes'])} used of {gigabytes(row['limit_bytes'])}. "
+                    f"{gigabytes(row['free_bytes'])} available."
+                ),
+            )
+
+        @self.tree.command(
+            guild=self.guild, name="host-storage", description="Owner-only storage overview"
+        )
+        async def host(interaction: discord.Interaction):
+            def overview(result):
+                lines = [
+                    f"Total: {gigabytes(result['used_bytes'])} / {gigabytes(result['limit_bytes'])}. "
+                    f"Pending invites: {result['pending_invites']}."
+                ]
+                for row in result["members"]:
+                    label = discord.utils.escape_markdown(row["handle"])
+                    lines.append(
+                        f"{label} (ID {row['id']}): {gigabytes(row['used_bytes'])} / "
+                        f"{gigabytes(row['limit_bytes'])}"
+                        + (
+                            " · deletion scheduled"
+                            if row.get("delete_after")
+                            else " · suspended"
+                            if not row.get("active", True)
+                            else ""
+                        )
+                    )
+                return "\n".join(lines)
+
+            await reply(interaction, "host", overview)
+
+        def pending(result):
+            return f"{result['description']} Check your Media email, then enter the code with /host-confirm."
+
+        @self.tree.command(
+            guild=self.guild, name="host-invite", description="Request a Media invite"
+        )
+        async def invite(interaction: discord.Interaction, email: str):
+            await reply(
+                interaction, "owner-request", pending, operation="invite", email=email.strip()
+            )
+
+        @self.tree.command(
+            guild=self.guild, name="host-account", description="Request a Media member action"
+        )
+        @app_commands.choices(
+            operation=[
+                app_commands.Choice(name="Suspend usage", value="suspend"),
+                app_commands.Choice(name="Restore access", value="restore"),
+                app_commands.Choice(name="Delete with 30-day recovery", value="delete"),
+            ]
+        )
+        async def account(
+            interaction: discord.Interaction, member_id: int, operation: app_commands.Choice[str]
+        ):
+            await reply(
+                interaction,
+                "owner-request",
+                pending,
+                operation=operation.value,
+                member_id=member_id,
+            )
+
+        @self.tree.command(
+            guild=self.guild,
+            name="host-confirm",
+            description="Approve your pending action with the email code",
+        )
+        async def confirm(interaction: discord.Interaction, code: str):
+            def completed(result):
+                action = result["operation"]
+                if action == "invite":
+                    return f"Invite ready. It expires in 48 hours: `{result['invite_url']}`"
+                if action == "delete":
+                    date = result["delete_after"].split("T", 1)[0]
+                    return f"Account and share links are off. Files are eligible for removal on {date} UTC."
+                if action == "suspend":
+                    return "Account suspended. Existing upload keys were revoked."
+                return (
+                    "Account restored. Revoked keys stay off. Links disabled by deletion stay off."
+                )
+
+            await reply(interaction, "owner-confirm", completed, code=code.strip())
+
+        @self.tree.command(
+            guild=self.guild, name="blog-channel", description="Set the blog announcement channel"
+        )
+        @app_commands.default_permissions(manage_guild=True)
+        async def channel(interaction: discord.Interaction, destination: discord.TextChannel):
+            actor = interaction.user
+            if (
+                not isinstance(actor, discord.Member)
+                or not actor.guild_permissions.manage_guild
+                or not allowed_channel(destination, self.guild_id, destination.guild.me)
+            ):
+                await interaction.response.send_message(
+                    "You need Manage Server, and the bot needs View Channel, Send Messages, "
+                    "and Embed Links in that channel.",
+                    ephemeral=True,
+                )
+                return
+            await reply(
+                interaction,
+                "channel",
+                lambda _: f"New blog posts will go to <#{destination.id}>.",
+                channel_id=str(destination.id),
+            )
+
+    @tasks.loop(seconds=20)
+    async def announce(self):
+        try:
+            row = await self.claim_notice()
+        except BridgeError:
+            LOG.warning("Couldn't check the announcement queue.")
+            return
+        if row is None:
+            return
+        outcome, message_id = await self.send_notice(row)
+        try:
+            await self.bridge.call(
+                "publisher",
+                "finish",
+                id=row["id"],
+                receipt=row["receipt"],
+                outcome=outcome,
+                message_id=message_id,
+            )
+        except BridgeError:
+            LOG.warning("Media didn't accept the delivery status. Check the website queue.")
+
+    async def claim_notice(self):
+        result = await self.bridge.call("publisher", "claim")
+        if "announcement" not in result:
+            raise BridgeError("Missing announcement.")
+        row = result["announcement"]
+        if row is None:
+            return None
+        if (
+            not isinstance(row, dict)
+            or type(row.get("id")) is not int
+            or not isinstance(row.get("receipt"), str)
+            or not SECRET.fullmatch(row["receipt"])
+            or not isinstance(row.get("channel_id"), str)
+            or not SNOWFLAKE.fullmatch(row["channel_id"])
+        ):
+            raise BridgeError("Invalid announcement receipt.")
+        return row
+
+    async def send_notice(self, row):
+        try:
+            channel = await self.fetch_channel(int(row["channel_id"]))
+        except (discord.HTTPException, aiohttp.ClientError, TimeoutError):
+            return "failed", None
+        member = channel.guild.me if isinstance(channel, discord.TextChannel) else None
+        if not allowed_channel(channel, self.guild_id, member):
+            return "failed", None
+        try:
+            post = await self.bridge.call(
+                "publisher", "authorize", id=row["id"], receipt=row["receipt"]
+            )
+        except BridgeError:
+            return "failed", None
+        if not all(isinstance(post.get(field), str) for field in ("title", "summary", "url")):
+            return "failed", None
+        if not post["url"].startswith("https://blog.evanescent.cool/posts/"):
+            return "failed", None
+        embed = discord.Embed(
+            title=post["title"],
+            description=post["summary"] or None,
+            url=post["url"],
+            color=discord.Color.blue(),
+        )
+        try:
+            async with asyncio.timeout(25):
+                message = await channel.send(embed=embed, allowed_mentions=NO_MENTIONS)
+        except (discord.Forbidden, discord.NotFound):
+            return "failed", None
+        except (discord.HTTPException, aiohttp.ClientError, TimeoutError):
+            # Discord may already have accepted the message. Don't send it again.
+            return "uncertain", None
+        return "sent", str(message.id)
+
+    @announce.before_loop
+    async def wait_until_online(self):
+        await self.wait_until_ready()
+
+    async def close(self):
+        self.announce.cancel()
+        await super().close()
+
+
+async def main():
+    guild = os.environ["EVANESCENT_DISCORD_GUILD_ID"]
+    member_key = os.environ["EVANESCENT_DISCORD_MEMBER_KEY"]
+    publisher_key = os.environ["EVANESCENT_DISCORD_PUBLISHER_KEY"]
+    origin = os.environ.get("EVANESCENT_MEDIA_ORIGIN", "https://img.evanescent.cool").rstrip("/")
+    parsed = urlsplit(origin)
+    if (
+        not SNOWFLAKE.fullmatch(guild)
+        or not SECRET.fullmatch(member_key)
+        or not SECRET.fullmatch(publisher_key)
+        or member_key == publisher_key
+        or parsed.username
+        or parsed.password
+        or parsed.path
+        or parsed.query
+        or parsed.fragment
+        or not (
+            origin == "https://img.evanescent.cool"
+            or (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"})
+        )
+    ):
+        raise SystemExit("Check the guild, separate API keys, and Media origin.")
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+        bridge = Bridge(session, origin, int(guild), member_key, publisher_key)
+        async with EvanescentBot(bridge, int(guild)) as bot:
+            await bot.start(os.environ["DISCORD_BOT_TOKEN"])
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    asyncio.run(main())
