@@ -1,6 +1,6 @@
 # Evanescent Discord bridge
 
-Check your Evanescent Media storage from Discord. Replies are private, and the bot works in one server.
+Check your Evanescent Media storage from Discord. Media replies are private and the bridge is scoped to one home server. Optional moderation alerts are the only feature that posts across servers.
 
 | Command | What it does |
 | --- | --- |
@@ -42,7 +42,7 @@ Suspension stops sign-in and revokes upload keys. Deletion also turns off share 
 
 ## Modular server features
 
-The existing Media commands keep their original identity checks, owner email approval, and publisher key. Server modules are separate and default **off**. The module configuration is fetched from the owner-only dashboard at `https://img.evanescent.cool/admin/bot/`; the apex site can link there without sharing session cookies. This release is scoped to the configured single guild. Optional global user-install commands are restricted to non-administrative utilities.
+The existing Media commands keep their original identity checks, owner email approval, and publisher key. Server modules are separate and default **off**. The module configuration is fetched from the owner-only dashboard at `https://img.evanescent.cool/admin/bot/`; the apex site can link there without sharing session cookies. Modules are scoped to the configured home server. Optional global user-install commands are restricted to non-administrative utilities.
 
 Set a third independent 43-character secret, `EVANESCENT_DISCORD_CONFIG_KEY`, in **both** services. With the key absent or configuration stale for 90 seconds, new modules fail closed. The existing Media bridge still works. The dashboard shows configuration sync, not guaranteed gateway health.
 
@@ -87,3 +87,16 @@ Older warnings still appear under `/history`; the case log covers new actions. T
 ### Appeal notifications
 
 The appeal worker is disabled until its dedicated `EVANESCENT_DISCORD_APPEAL_KEY` is set. Set `EVANESCENT_DISCORD_OWNER_ID` to the Discord user who should receive appeals. Use a separate key from member, publisher, and bot configuration credentials. Only confirmed ban references are uploaded; the export omits case reasons and evidence. An appeal DM contains a case number when available and a link to the private website inbox. The worker does not decide appeals or unban members.
+## Cross-server moderation alerts
+
+Off by default. To stage the one-way relay, set `EVANESCENT_ALERT_TARGET_GUILDS` to a comma-separated list of approved receiving server IDs (up to ten). The existing Media and moderation commands stay in the home server. Give the bot **View Channel** and **Send Messages** in each receiving channel; the relay rejects receiving bots with Administrator, Kick Members, or Ban Members. Do not enable extra intents on its behalf.
+
+1. The home server owner runs `/alert-opt-in` with the receiving server ID.
+2. The receiving server owner runs `/alert-intake` and selects a private text channel. Explicitly deny **View Channel** to `@everyone` and allow only moderation roles with **Ban Members** or **Moderate Members**, the receiving owner, and the bot. Discord administrators can still view private channels. The bot rechecks channel access at send time.
+3. A home server moderator with **Ban Members** runs `/alert-share` with an applied ban case number, the receiving server ID, and a separately written reason. Set **confirm** to true only after checking that the reason is safe to share. Do not include private details, evidence, or links. The bot does not copy the case reason, attachments, case history, or moderator identity.
+
+The alert includes the home server ID, Discord user ID, historical ban time and shared reason. Mentions and previews are suppressed. It never bans, kicks or times out anyone in the receiving server, and it does not share cases automatically. Each case can be attempted once per receiving server, up to five attempts per server pair in ten minutes. The local audit records the pair, case number, issuing user, destination channel, timestamp, and outcome, not the shareable reason. Restrict access to the database and protect its backups. An uncertain delivery is not retried by the app; discord.py uses a nonce to deduplicate its transport retries.
+
+Either owner can run `/alert-opt-out` to reset both votes; on the home server include the receiving ID. This blocks new sends, not those already in flight. Editing the local case does not alter an earlier alert; earlier alerts are snapshots. Contact the receiving moderators to post a correction or remove their copy if needed. Neither the case editor nor opt-out deletes a sent alert. For a permanent disconnect, revoke while still connected, remove the target from the environment, and remove the bot from the receiving server to clear its command menu. Removing a target only from the environment prevents processing but can leave its old commands visible until removed. There is no separate dashboard or automatic retention job in this staged version.
+
+Before enabling live, test with two private guilds and a synthetic case. Check both owners' opt-in and opt-out, confirm partner members cannot view the intake channel, and verify that the destination receives only the alert above. Local tests use fakes and do not verify Discord's live interaction registration or permissions.

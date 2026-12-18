@@ -11,6 +11,7 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
+from federation import AlertError, Federation, targets_from_env
 from modules import Modules
 from replies import send_reply
 
@@ -77,7 +78,7 @@ def allowed_channel(channel, guild, member):
 
 
 class EvanescentBot(discord.Client):
-    def __init__(self, bridge, guild_id, state_path=None):
+    def __init__(self, bridge, guild_id, state_path=None, *, alert_targets=frozenset()):
         intents = discord.Intents.none()
         intents.guilds = True
         intents.guild_messages = True
@@ -101,10 +102,18 @@ class EvanescentBot(discord.Client):
         self.register_commands()
         self.modules = Modules(self, state_path) if state_path else None
 
+        if alert_targets and not self.modules:
+            raise ValueError("Moderation state is required for federation.")
+        self.federation = (Federation(self, self.modules.cases, alert_targets)
+                           if alert_targets else None)
+
     async def setup_hook(self):
         await self.tree.sync(guild=self.guild)
         if self.modules:
             await self.tree.sync()  # Clear old global commands if user installs are disabled.
+        if self.federation:
+            for target in sorted(self.federation.targets):
+                await self.tree.sync(guild=discord.Object(id=target))
         self.announce.start()
         if self.modules:
             self.add_view(self.modules.role_view())
@@ -411,10 +420,15 @@ async def main():
     config_key = os.getenv("EVANESCENT_DISCORD_CONFIG_KEY", "")
     if config_key and (not SECRET.fullmatch(config_key) or config_key in {member_key, publisher_key}):
         raise SystemExit("Use a separate configuration API key.")
+    try:
+        alert_targets = targets_from_env(os.getenv("EVANESCENT_ALERT_TARGET_GUILDS", ""), int(guild))
+    except AlertError as exc:
+        raise SystemExit(str(exc)) from None
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
         bridge = Bridge(session, origin, int(guild), member_key, publisher_key)
         async with EvanescentBot(
-            bridge, int(guild), os.getenv("EVANESCENT_BOT_STATE", "state/bot.sqlite3")
+            bridge, int(guild), os.getenv("EVANESCENT_BOT_STATE", "state/bot.sqlite3"),
+            alert_targets=alert_targets,
         ) as bot:
             await bot.start(os.environ["DISCORD_BOT_TOKEN"])
 
