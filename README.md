@@ -67,3 +67,9 @@ Modules need granular Discord permissions (Manage Messages, Moderate Members, Ki
 Global user-install utilities are opt-in with `EVANESCENT_USER_INSTALL=1`; enable User Install in the Developer Portal. Commands: `/my-ping`, `/my-avatar`, `/my-bookmarks`, and Save private bookmark. Translation requires `EVANESCENT_TRANSLATION_URL` (prefer a self-hosted LibreTranslate HTTPS endpoint); only submit text you are permitted to share. No message context-menu translation sends other people's text automatically. The bot stores bookmark URLs, warnings, pending jobs, custom responses, feed cursors and temporary channel IDs in `EVANESCENT_BOT_STATE` (default `state/bot.sqlite3`). Protect/backup that file, do not commit it, and configure deletion/retention policies before a public rollout. No raw chat bodies are collected by event logs. Ticket transcripts are explicitly exported by a participant, not retained in bot storage.
 
 Run one bot process per state database. Test on a private server first; live Discord and production web deployment require separate approval and credentials. If upgrading from the bridge-only release, install the website migration first. Bot modules default off; enable one at a time after checking permissions. Community engagement systems (leveling, starboard, birthday automation, giveaways and daily questions) are excluded.
+
+## Reply visibility
+
+Command replies use blue Evanescent embeds; permission errors use amber private cards. Public utilities include ping, uptime, avatars, basic user/server information, timestamps, and help. A public reply falls back to plain text if the bot cannot embed links in that channel. Polls stay native so members can vote, and the role panel keeps its button.
+
+Media linking, storage, owner actions, personal settings, bookmarks, and ticket contents stay private. The embed change does not enable modules, grant permissions, or change where scheduled posts go.

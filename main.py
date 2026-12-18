@@ -12,6 +12,7 @@ from discord import app_commands
 from discord.ext import tasks
 
 from modules import Modules
+from replies import send_reply
 
 LOG = logging.getLogger("evanescent.discord")
 NO_MENTIONS = discord.AllowedMentions.none()
@@ -92,10 +93,10 @@ class EvanescentBot(discord.Client):
         @self.tree.error
         async def command_error(interaction, error):
             LOG.warning("Discord command failed: %s", type(error).__name__)
-            if interaction.response.is_done():
-                await interaction.followup.send("The command could not be completed. Check bot permissions.", ephemeral=True)
-            else:
-                await interaction.response.send_message("The command could not be completed. Check bot permissions.", ephemeral=True)
+            await send_reply(
+                interaction, "The command could not be completed. Check bot permissions.",
+                title="Could not complete command", warning=True,
+            )
 
         self.register_commands()
         self.modules = Modules(self, state_path) if state_path else None
@@ -117,10 +118,11 @@ class EvanescentBot(discord.Client):
             try:
                 result = formatter(await self.bridge.member(action, interaction, **data))
             except BridgeError as exc:
-                result = str(exc)
+                await send_reply(interaction, str(exc), warning=True)
             except (KeyError, ValueError, TypeError):
-                result = "Media returned an invalid response."
-            await interaction.followup.send(result, ephemeral=True, allowed_mentions=NO_MENTIONS)
+                await send_reply(interaction, "Media returned an invalid response.", warning=True)
+            else:
+                await send_reply(interaction, result)
 
         @self.tree.command(
             guild=self.guild, name="link", description="Link your Evanescent Media account"
@@ -136,8 +138,8 @@ class EvanescentBot(discord.Client):
                 interaction,
                 "storage",
                 lambda row: (
-                    f"{gigabytes(row['used_bytes'])} used of {gigabytes(row['limit_bytes'])}. "
-                    f"{gigabytes(row['free_bytes'])} available."
+                    f"**Used** · {gigabytes(row['used_bytes'])} of {gigabytes(row['limit_bytes'])}\n"
+                    f"**Available** · {gigabytes(row['free_bytes'])}"
                 ),
             )
 
@@ -231,10 +233,11 @@ class EvanescentBot(discord.Client):
                 or not actor.guild_permissions.manage_guild
                 or not allowed_channel(destination, self.guild_id, destination.guild.me)
             ):
-                await interaction.response.send_message(
+                await send_reply(
+                    interaction,
                     "You need Manage Server, and the bot needs View Channel, Send Messages, "
                     "and Embed Links in that channel.",
-                    ephemeral=True,
+                    warning=True,
                 )
                 return
             await reply(

@@ -16,6 +16,7 @@ from discord import app_commands
 from discord.ext import tasks
 
 from configuration import defaults, validate
+from replies import send_reply
 from store import Store
 
 LOG = logging.getLogger(__name__)
@@ -55,25 +56,24 @@ class Modules:
             return role
         return None
 
-    async def send(self, interaction, message, private=True):
-        method = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message
-        await method(message[:1900], ephemeral=private, allowed_mentions=NO_MENTIONS)
+    async def send(self, interaction, message, **options):
+        await send_reply(interaction, message, **options)
 
     async def check(self, interaction, module, perm=None, target=None):
         if interaction.guild_id != self.bot.guild_id or not self.enabled(module):
-            await self.send(interaction, "This module is disabled or unavailable.")
+            await self.send(interaction, "This module is disabled or unavailable.", warning=True)
             return False
         if perm and (not isinstance(interaction.user, discord.Member)
                      or not getattr(interaction.permissions, perm, False)
                      or not getattr(interaction.app_permissions, perm, False)):
-            await self.send(interaction, "You and the bot need the required channel permission.")
+            await self.send(interaction, "You and the bot need the required channel permission.", warning=True)
             return False
         if target is not None:
             actor, guild = interaction.user, interaction.guild
             if (target.id in {actor.id, guild.owner_id, self.bot.user.id}
                     or (actor.id != guild.owner_id and target.top_role >= actor.top_role)
                     or target.top_role >= guild.me.top_role):
-                await self.send(interaction, "That member is outside your or the bot's role hierarchy.")
+                await self.send(interaction, "That member is outside your or the bot's role hierarchy.", warning=True)
                 return False
         return True
 
@@ -189,35 +189,39 @@ class Modules:
         @command("userinfo", "View basic member information")
         async def userinfo(i: discord.Interaction, user: discord.User):
             if await self.check(i, "utilities"):
-                await self.send(i, f"{user} • ID {user.id} • created <t:{int(user.created_at.timestamp())}:D>")
+                await self.send(i, f"{user} • ID {user.id} • created <t:{int(user.created_at.timestamp())}:D>",
+                                private=False, thumbnail=str(user.display_avatar.url))
 
         @command("avatar", "View a profile avatar")
         async def avatar(i: discord.Interaction, user: discord.User):
             if await self.check(i, "utilities"):
-                await self.send(i, str(user.display_avatar.url))
+                await self.send(i, f"Avatar for {user}.", title="Discord avatar",
+                                private=False, image=str(user.display_avatar.url))
 
         @command("banner", "View a profile banner")
         async def banner(i: discord.Interaction, user: discord.User):
             if await self.check(i, "utilities"):
                 await self.defer(i)
                 full = await self.bot.fetch_user(user.id)
-                await self.send(i, str(full.banner.url) if full.banner else "No profile banner.")
+                await self.send(i, f"Banner for {full}." if full.banner else "No profile banner.",
+                                image=str(full.banner.url) if full.banner else None)
 
         @command("serverinfo", "View server information and statistics")
         async def serverinfo(i: discord.Interaction):
             if await self.check(i, "utilities"):
                 g = i.guild
-                await self.send(i, f"{g.name} • {g.member_count} members • {len(g.channels)} channels • {len(g.roles)} roles")
+                await self.send(i, f"{g.name} • {g.member_count} members • {len(g.channels)} channels • {len(g.roles)} roles",
+                                private=False)
 
         @command("ping", "Check bot latency")
         async def ping(i: discord.Interaction):
             if await self.check(i, "utilities"):
-                await self.send(i, f"{self.bot.latency * 1000:.0f} ms")
+                await self.send(i, f"{self.bot.latency * 1000:.0f} ms", private=False)
 
         @command("uptime", "Check how long the bot has been running")
         async def uptime(i: discord.Interaction):
             if await self.check(i, "utilities"):
-                await self.send(i, str(timedelta(seconds=int(time.monotonic()-self.started))))
+                await self.send(i, str(timedelta(seconds=int(time.monotonic()-self.started))), private=False)
 
         @command("timestamp", "Create a Discord timestamp from an ISO 8601 date")
         async def timestamp(i: discord.Interaction, date: str):
@@ -226,7 +230,8 @@ class Modules:
                     dt = datetime.fromisoformat(date)
                     if dt.tzinfo is None:
                         raise ValueError
-                    await self.send(i, f"`<t:{int(dt.timestamp())}:F>`")
+                    stamp = f"<t:{int(dt.timestamp())}:F>"
+                    await self.send(i, f"{stamp}\n`{stamp}`", private=False)
                 except (ValueError, OverflowError):
                     await self.send(i, "Use an ISO date with offset, e.g. 2026-12-18T10:00:00-05:00.")
 
@@ -245,7 +250,11 @@ class Modules:
             @app_commands.allowed_installs(guilds=False, users=True)
             @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
             async def my_avatar(i: discord.Interaction):
-                await self.send(i, str(i.user.display_avatar.url) if self.enabled("utilities") else "Utilities are disabled.")
+                if self.enabled("utilities"):
+                    await self.send(i, "Your current profile picture.", title="Discord avatar",
+                                    image=str(i.user.display_avatar.url))
+                else:
+                    await self.send(i, "Utilities are disabled.", warning=True)
 
             @tree.context_menu(name="Save private bookmark")
             @app_commands.allowed_installs(guilds=False, users=True)
@@ -269,7 +278,11 @@ class Modules:
         @command("help", "List enabled modules")
         async def help_command(i: discord.Interaction):
             if i.guild_id == self.bot.guild_id:
-                await self.send(i, "Enabled: " + (", ".join(k for k in self.config["modules"] if self.enabled(k)) or "none") + "\nWebsite: /link, /storage, /host-storage")
+                enabled = ", ".join(key for key in self.config["modules"] if self.enabled(key))
+                await self.send(
+                    i, f"**Enabled modules:** {enabled or 'None'}\n**Media:** /link, /storage",
+                    private=False,
+                )
 
         @command("poll", "Create a two-option poll")
         async def poll(i: discord.Interaction, question: str, first: str, second: str):
@@ -331,7 +344,11 @@ class Modules:
         @command("custom", "Run a saved text response")
         async def custom(i: discord.Interaction, name: str):
             if await self.check(i, "custom"):
-                await self.send(i, self.store.get("custom", i.guild_id, name, "Unknown command."), private=False)
+                response = self.store.get("custom", i.guild_id, name)
+                if response is None:
+                    await self.send(i, "Unknown command.", warning=True)
+                else:
+                    await self.send(i, response, private=False)
 
         @command("custom-delete", "Remove a custom response")
         @app_commands.default_permissions(manage_guild=True)
@@ -366,7 +383,8 @@ class Modules:
         @app_commands.default_permissions(manage_roles=True)
         async def panel(i: discord.Interaction):
             if await self.check(i, "roles", "manage_roles"):
-                await i.response.send_message("Toggle the configured role.", view=self.role_view())
+                await self.send(i, "Use the button to add or remove the role.", title="Choose your role",
+                                private=False, view=self.role_view())
 
         @command("ticket", "Open a private support ticket")
         async def ticket(i: discord.Interaction):
@@ -393,8 +411,8 @@ class Modules:
             async for message in i.channel.history(limit=500):
                 lines.append(f"{message.created_at.isoformat()} {message.author.id}: {message.clean_content}")
             payload = "\n".join(reversed(lines)).encode("utf-8")
-            await i.followup.send("Latest 500 ticket messages; attachments are not included.",
-                                  file=discord.File(io.BytesIO(payload), filename="ticket.txt"), ephemeral=True)
+            await self.send(i, "Latest 500 ticket messages; attachments are not included.",
+                            file=discord.File(io.BytesIO(payload), filename="ticket.txt"))
 
         @command("ticket-close", "Close a ticket channel")
         async def close_ticket(i: discord.Interaction):
