@@ -15,6 +15,7 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
+from appeals import AppealBridgeError, AppealWorker
 from configuration import defaults, validate
 from moderation import ModerationCases, clean_reason
 from replies import send_reply
@@ -29,6 +30,14 @@ class Modules:
         self.bot = bot
         self.store = Store(state_path)
         self.cases = ModerationCases(self.store.db)
+        self.appeals = None
+        appeals_key = os.getenv("EVANESCENT_DISCORD_APPEAL_KEY", "")
+        if appeals_key:
+            if appeals_key == os.getenv("EVANESCENT_DISCORD_CONFIG_KEY"):
+                raise ValueError("Use a separate appeal API key.")
+            self.appeals = AppealWorker(
+                bot, self.cases, os.getenv("EVANESCENT_DISCORD_OWNER_ID", ""), appeals_key,
+            )
         self.config = defaults()
         self.last_refresh = 0
         self.started = time.monotonic()
@@ -583,6 +592,15 @@ class Modules:
                 await self.send(i, str(data["translatedText"]))
         except (aiohttp.ClientError, ValueError, KeyError, TimeoutError):
             await self.send(i, "Translation provider unavailable.")
+
+    @tasks.loop(seconds=30)
+    async def check_appeals(self):
+        if not self.appeals or not self.bot.is_ready():
+            return
+        try:
+            await self.appeals.run()
+        except AppealBridgeError:
+            LOG.warning("Appeal sync failed; queued case references remain in the case log.")
 
     @tasks.loop(seconds=30)
     async def refresh(self):

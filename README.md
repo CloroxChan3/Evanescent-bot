@@ -83,3 +83,7 @@ Warn, ban, and kick require a reason and record a number for the case in that se
 - `/case-edit`: correct the reason. Only the moderator who issued the case or a server manager can edit it. The old reason, editor, and time stay in the record. This does not rewrite Discord’s own audit log.
 
 Older warnings still appear under `/history`; the case log covers new actions. The case log uses the bot’s existing SQLite database. Back up that state before upgrading.
+
+### Appeal notifications
+
+The appeal worker is disabled until its dedicated `EVANESCENT_DISCORD_APPEAL_KEY` is set. Set `EVANESCENT_DISCORD_OWNER_ID` to the Discord user who should receive appeals. Use a separate key from member, publisher, and bot configuration credentials. Only confirmed ban references are uploaded; the export omits case reasons and evidence. An appeal DM contains a case number when available and a link to the private website inbox. The worker does not decide appeals or unban members.

@@ -111,6 +111,8 @@ class EvanescentBot(discord.Client):
             self.modules.refresh.start()
             self.modules.dispatch.start()
             self.modules.feeds.start()
+            if self.modules.appeals:
+                self.modules.check_appeals.start()
 
     def register_commands(self):
         async def reply(interaction, action, formatter, **data):
@@ -377,7 +379,8 @@ class EvanescentBot(discord.Client):
     async def close(self):
         self.announce.cancel()
         if self.modules:
-            for loop in (self.modules.refresh, self.modules.dispatch, self.modules.feeds):
+            for loop in (self.modules.refresh, self.modules.dispatch, self.modules.feeds,
+                         self.modules.check_appeals):
                 loop.cancel()
             self.modules.store.close()
         await super().close()

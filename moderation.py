@@ -37,6 +37,11 @@ class ModerationCases:
             );
             CREATE INDEX IF NOT EXISTS moderation_reason_case
                 ON moderation_reason_edit (guild, number, id);
+            CREATE TABLE IF NOT EXISTS moderation_ban_export (
+                guild TEXT NOT NULL, number INTEGER NOT NULL, applied_at TEXT NOT NULL,
+                exported INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (guild, number)
+            );
         """)
 
     @contextmanager
@@ -65,9 +70,34 @@ class ModerationCases:
         if status not in OUTCOMES:
             raise ValueError("Unknown moderation outcome.")
         with self.db:
-            self.db.execute(
+            updated = self.db.execute(
                 "UPDATE moderation_case SET status=? WHERE guild=? AND number=? AND status='pending'",
                 (status, str(guild), number),
+            )
+            if updated.rowcount == 1 and status == "applied":
+                self.db.execute(
+                    """INSERT INTO moderation_ban_export (guild, number, applied_at)
+                       SELECT guild, number, ? FROM moderation_case
+                       WHERE guild=? AND number=? AND action='ban'""",
+                    (utc_now(), str(guild), number),
+                )
+
+    def ban_exports(self, guild):
+        query = self.db.cursor()
+        query.row_factory = sqlite3.Row
+        return query.execute(
+            """SELECT c.number, c.subject, c.actor, e.applied_at
+               FROM moderation_ban_export e
+               JOIN moderation_case c ON c.guild=e.guild AND c.number=e.number
+               WHERE e.guild=? AND e.exported=0 ORDER BY c.number LIMIT 10""",
+            (str(guild),),
+        ).fetchall()
+
+    def mark_ban_exported(self, guild, number):
+        with self.db:
+            self.db.execute(
+                "UPDATE moderation_ban_export SET exported=1 WHERE guild=? AND number=?",
+                (str(guild), number),
             )
 
     def get(self, guild, number):
