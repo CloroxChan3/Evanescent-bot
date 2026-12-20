@@ -118,3 +118,7 @@ In the home server only, the configured owner can pass the bot's moderation-role
 Non-Media commands are visible by default in the servers where their modules are registered. Visibility does not grant permission to run a moderation command or enable a module. Regular utility results and voting cards are public; errors, case details, reminders, bookmarks, tickets, and Evanescent Media replies stay private. If Discord won't allow a public embed in a channel, the bot uses a plain-text fallback.
 
 Discord hides Media commands from ordinary members by default. Discord administrators may still see those command names; the bot and website reject owner commands unless the actual user is the configured owner. Server integrations can override picker visibility, not the bot's authorization.
+
+## Code reference
+
+See the [function index](docs/functions.md) for source links, signatures, and test coverage by file.
