@@ -11,12 +11,16 @@ import discord
 from discord import app_commands
 from discord.ext import tasks
 
+from federation import AlertError, Federation, targets_from_env
 from modules import Modules
+from replies import send_reply
 
 LOG = logging.getLogger("evanescent.discord")
 NO_MENTIONS = discord.AllowedMentions.none()
 SECRET = re.compile(r"[A-Za-z0-9_-]{43}")
 SNOWFLAKE = re.compile(r"[1-9][0-9]{16,19}")
+OWNER_ACTIONS = frozenset({"host", "owner-request", "owner-confirm", "channel"})
+MEMBER_ACTIONS = frozenset({"link", "storage"})
 
 
 class BridgeError(Exception):
@@ -24,20 +28,34 @@ class BridgeError(Exception):
 
 
 class Bridge:
-    def __init__(self, session, origin, guild, member_key, publisher_key):
+    def __init__(self, session, origin, guild, member_key, publisher_key, owner_key=""):
         self.session = session
         self.origin = origin
         self.guild = str(guild)
-        self.keys = {"member": member_key, "publisher": publisher_key}
+        self.keys = {"member": member_key, "publisher": publisher_key, "owner": owner_key}
 
     async def call(self, scope, action, **data):
+        key = self.keys.get(scope, "")
+        if not key or not SECRET.fullmatch(key) or any(
+            other != scope and key == other_key for other, other_key in self.keys.items()
+        ):
+            raise BridgeError("This Media service scope is not configured with a distinct key.")
+        if scope == "member" and action not in MEMBER_ACTIONS:
+            raise BridgeError("Owner actions require the separate owner service.")
+        if scope == "owner" and action not in OWNER_ACTIONS:
+            raise BridgeError("This is not an owner service action.")
         try:
             async with self.session.post(
                 f"{self.origin}/api/discord/v1/{scope}/{action}/",
                 json={"guild_id": self.guild, **data},
-                headers={"Authorization": f"Bearer {self.keys[scope]}"},
+                headers={"Authorization": f"Bearer {key}"},
                 allow_redirects=False,
             ) as response:
+                if response.status == 429:
+                    wait = response.headers.get("Retry-After", "")
+                    if re.fullmatch(r"[0-9]{1,4}", wait) and 1 <= int(wait) <= 3600:
+                        raise BridgeError(f"Media is rate-limited. Try again in {int(wait)} seconds.")
+                    raise BridgeError("Media is rate-limited. Try again later.")
                 if response.status not in {200, 400, 403, 404, 409}:
                     raise BridgeError("Media couldn't complete the request.")
                 if response.content_type != "application/json":
@@ -61,7 +79,18 @@ class Bridge:
     async def member(self, action, interaction, **data):
         if interaction.guild_id != int(self.guild):
             raise BridgeError("Use this command in the configured server.")
+        if action not in MEMBER_ACTIONS:
+            raise BridgeError("Owner actions require the separate owner service.")
         return await self.call("member", action, user_id=str(interaction.user.id), **data)
+
+    async def owner(self, action, interaction, **data):
+        if interaction.guild_id != int(self.guild):
+            raise BridgeError("Use this command in the configured server.")
+        if action not in OWNER_ACTIONS:
+            raise BridgeError("This is not an owner service action.")
+        if not self.keys["owner"]:
+            raise BridgeError("Media owner commands are not configured.")
+        return await self.call("owner", action, user_id=str(interaction.user.id), **data)
 
 
 def gigabytes(size):
@@ -76,7 +105,8 @@ def allowed_channel(channel, guild, member):
 
 
 class EvanescentBot(discord.Client):
-    def __init__(self, bridge, guild_id, state_path=None):
+    def __init__(self, bridge, guild_id, state_path=None, *, alert_targets=frozenset(),
+                 owner_discord_id=None):
         intents = discord.Intents.none()
         intents.guilds = True
         intents.guild_messages = True
@@ -86,64 +116,97 @@ class EvanescentBot(discord.Client):
         super().__init__(intents=intents, allowed_mentions=NO_MENTIONS)
         self.bridge = bridge
         self.guild_id = guild_id
+        raw_owner = os.getenv("EVANESCENT_DISCORD_OWNER_ID", "") if owner_discord_id is None else str(owner_discord_id)
+        if raw_owner and (not SNOWFLAKE.fullmatch(raw_owner) or int(raw_owner) >= 2**64):
+            raise ValueError("Set EVANESCENT_DISCORD_OWNER_ID to a valid Discord user ID.")
+        self.owner_discord_id = int(raw_owner) if raw_owner else None
         self.guild = discord.Object(id=guild_id)
         self.tree = app_commands.CommandTree(self)
 
         @self.tree.error
         async def command_error(interaction, error):
             LOG.warning("Discord command failed: %s", type(error).__name__)
-            if interaction.response.is_done():
-                await interaction.followup.send("The command could not be completed. Check bot permissions.", ephemeral=True)
-            else:
-                await interaction.response.send_message("The command could not be completed. Check bot permissions.", ephemeral=True)
+            await send_reply(
+                interaction, "The command could not be completed. Check bot permissions.",
+                title="Could not complete command", warning=True,
+            )
 
         self.register_commands()
         self.modules = Modules(self, state_path) if state_path else None
+
+        if alert_targets and not self.modules:
+            raise ValueError("Moderation state is required for federation.")
+        self.federation = (Federation(self, self.modules.cases, alert_targets)
+                           if alert_targets else None)
 
     async def setup_hook(self):
         await self.tree.sync(guild=self.guild)
         if self.modules:
             await self.tree.sync()  # Clear old global commands if user installs are disabled.
+        if self.federation:
+            for target in sorted(self.federation.targets):
+                await self.tree.sync(guild=discord.Object(id=target))
         self.announce.start()
         if self.modules:
             self.add_view(self.modules.role_view())
             self.modules.refresh.start()
             self.modules.dispatch.start()
             self.modules.feeds.start()
+            if self.modules.appeals:
+                self.modules.check_appeals.start()
+            if self.modules.moderation_sync:
+                self.modules.sync_moderation.start()
+
+    def is_home_owner(self, interaction):
+        actor = getattr(interaction, "user", None)
+        return (self.owner_discord_id is not None
+                and interaction.guild_id == self.guild_id
+                and getattr(actor, "id", None) == self.owner_discord_id)
+
+    async def refuse_owner(self, interaction):
+        await send_reply(interaction, "Only the configured owner can use this command.", warning=True)
 
     def register_commands(self):
         async def reply(interaction, action, formatter, **data):
+            if action in OWNER_ACTIONS and not self.is_home_owner(interaction):
+                await self.refuse_owner(interaction)
+                return
             await interaction.response.defer(ephemeral=True)
             try:
-                result = formatter(await self.bridge.member(action, interaction, **data))
+                invoke = self.bridge.owner if action in OWNER_ACTIONS else self.bridge.member
+                result = formatter(await invoke(action, interaction, **data))
             except BridgeError as exc:
-                result = str(exc)
+                await send_reply(interaction, str(exc), warning=True)
             except (KeyError, ValueError, TypeError):
-                result = "Media returned an invalid response."
-            await interaction.followup.send(result, ephemeral=True, allowed_mentions=NO_MENTIONS)
+                await send_reply(interaction, "Media returned an invalid response.", warning=True)
+            else:
+                await send_reply(interaction, result)
 
         @self.tree.command(
             guild=self.guild, name="link", description="Link your Evanescent Media account"
         )
+        @app_commands.default_permissions()
         async def link(interaction: discord.Interaction, code: str):
             await reply(interaction, "link", lambda _: "Discord linked.", code=code.strip())
 
         @self.tree.command(
             guild=self.guild, name="storage", description="Privately check your storage"
         )
+        @app_commands.default_permissions()
         async def storage(interaction: discord.Interaction):
             await reply(
                 interaction,
                 "storage",
                 lambda row: (
-                    f"{gigabytes(row['used_bytes'])} used of {gigabytes(row['limit_bytes'])}. "
-                    f"{gigabytes(row['free_bytes'])} available."
+                    f"**Used** · {gigabytes(row['used_bytes'])} of {gigabytes(row['limit_bytes'])}\n"
+                    f"**Available** · {gigabytes(row['free_bytes'])}"
                 ),
             )
 
         @self.tree.command(
             guild=self.guild, name="host-storage", description="Owner-only storage overview"
         )
+        @app_commands.default_permissions()
         async def host(interaction: discord.Interaction):
             def overview(result):
                 lines = [
@@ -173,6 +236,7 @@ class EvanescentBot(discord.Client):
         @self.tree.command(
             guild=self.guild, name="host-invite", description="Request a Media invite"
         )
+        @app_commands.default_permissions()
         async def invite(interaction: discord.Interaction, email: str):
             await reply(
                 interaction, "owner-request", pending, operation="invite", email=email.strip()
@@ -188,6 +252,7 @@ class EvanescentBot(discord.Client):
                 app_commands.Choice(name="Delete with 30-day recovery", value="delete"),
             ]
         )
+        @app_commands.default_permissions()
         async def account(
             interaction: discord.Interaction, member_id: int, operation: app_commands.Choice[str]
         ):
@@ -204,6 +269,7 @@ class EvanescentBot(discord.Client):
             name="host-confirm",
             description="Approve your pending action with the email code",
         )
+        @app_commands.default_permissions()
         async def confirm(interaction: discord.Interaction, code: str):
             def completed(result):
                 action = result["operation"]
@@ -223,18 +289,22 @@ class EvanescentBot(discord.Client):
         @self.tree.command(
             guild=self.guild, name="blog-channel", description="Set the blog announcement channel"
         )
-        @app_commands.default_permissions(manage_guild=True)
+        @app_commands.default_permissions()
         async def channel(interaction: discord.Interaction, destination: discord.TextChannel):
+            if not self.is_home_owner(interaction):
+                await self.refuse_owner(interaction)
+                return
             actor = interaction.user
             if (
                 not isinstance(actor, discord.Member)
                 or not actor.guild_permissions.manage_guild
                 or not allowed_channel(destination, self.guild_id, destination.guild.me)
             ):
-                await interaction.response.send_message(
+                await send_reply(
+                    interaction,
                     "You need Manage Server, and the bot needs View Channel, Send Messages, "
                     "and Embed Links in that channel.",
-                    ephemeral=True,
+                    warning=True,
                 )
                 return
             await reply(
@@ -374,16 +444,24 @@ class EvanescentBot(discord.Client):
     async def close(self):
         self.announce.cancel()
         if self.modules:
-            for loop in (self.modules.refresh, self.modules.dispatch, self.modules.feeds):
+            for loop in (self.modules.refresh, self.modules.dispatch, self.modules.feeds,
+                         self.modules.check_appeals, self.modules.sync_moderation):
                 loop.cancel()
             self.modules.store.close()
         await super().close()
+
+
+def validate_service_keys(keys):
+    configured = [key for key in keys if key]
+    if any(not SECRET.fullmatch(key) for key in configured) or len(set(configured)) != len(configured):
+        raise SystemExit("Use a distinct valid API key for each configured Media scope.")
 
 
 async def main():
     guild = os.environ["EVANESCENT_DISCORD_GUILD_ID"]
     member_key = os.environ["EVANESCENT_DISCORD_MEMBER_KEY"]
     publisher_key = os.environ["EVANESCENT_DISCORD_PUBLISHER_KEY"]
+    owner_key = os.getenv("EVANESCENT_DISCORD_OWNER_KEY", "")
     origin = os.environ.get("EVANESCENT_MEDIA_ORIGIN", "https://img.evanescent.cool").rstrip("/")
     parsed = urlsplit(origin)
     if (
@@ -402,13 +480,19 @@ async def main():
         )
     ):
         raise SystemExit("Check the guild, separate API keys, and Media origin.")
-    config_key = os.getenv("EVANESCENT_DISCORD_CONFIG_KEY", "")
-    if config_key and (not SECRET.fullmatch(config_key) or config_key in {member_key, publisher_key}):
-        raise SystemExit("Use a separate configuration API key.")
+    keys = [member_key, publisher_key, owner_key]
+    keys.extend(os.getenv(f"EVANESCENT_DISCORD_{scope}_KEY", "") for scope in
+                ("CONFIG", "APPEAL", "MODERATION"))
+    validate_service_keys(keys)
+    try:
+        alert_targets = targets_from_env(os.getenv("EVANESCENT_ALERT_TARGET_GUILDS", ""), int(guild))
+    except AlertError as exc:
+        raise SystemExit(str(exc)) from None
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
-        bridge = Bridge(session, origin, int(guild), member_key, publisher_key)
+        bridge = Bridge(session, origin, int(guild), member_key, publisher_key, owner_key)
         async with EvanescentBot(
-            bridge, int(guild), os.getenv("EVANESCENT_BOT_STATE", "state/bot.sqlite3")
+            bridge, int(guild), os.getenv("EVANESCENT_BOT_STATE", "state/bot.sqlite3"),
+            alert_targets=alert_targets,
         ) as bot:
             await bot.start(os.environ["DISCORD_BOT_TOKEN"])
 

@@ -105,3 +105,85 @@ class DiscordBotTests(unittest.IsolatedAsyncioTestCase):
             await EvanescentBot.announce.coro(bot)
         channel.send.assert_not_awaited()
         await bot.close()
+
+
+class OwnerServiceScopeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_interaction_dispatch_uses_dedicated_scope(self):
+        bridge = Bridge(None, "https://img.evanescent.cool", GUILD, "a" * 43, "b" * 43, "o" * 43)
+        bridge.call = AsyncMock()
+        actor = SimpleNamespace(guild_id=GUILD, user=SimpleNamespace(id=GUILD + 8))
+        await bridge.member("storage", actor)
+        bridge.call.assert_awaited_once_with("member", "storage", user_id=str(GUILD + 8))
+        bridge.call.reset_mock()
+        await bridge.owner("host", actor)
+        bridge.call.assert_awaited_once_with("owner", "host", user_id=str(GUILD + 8))
+        bridge.call.reset_mock()
+        with self.assertRaisesRegex(Exception, "separate owner"):
+            await bridge.member("host", actor)
+        bridge.call.assert_not_awaited()
+
+    async def test_missing_owner_key_never_falls_back_to_member(self):
+        bridge = Bridge(None, "https://img.evanescent.cool", GUILD, "a" * 43, "b" * 43)
+        bridge.call = AsyncMock()
+        actor = SimpleNamespace(guild_id=GUILD, user=SimpleNamespace(id=GUILD + 8))
+        with self.assertRaisesRegex(Exception, "not configured"):
+            await bridge.owner("host", actor)
+        bridge.call.assert_not_awaited()
+
+    def test_duplicate_owner_key_is_rejected_for_every_service_scope(self):
+        from main import validate_service_keys
+        validate_service_keys(["a" * 43, "b" * 43, "", "", "", ""])
+        valid = [c * 43 for c in "abocdm"]
+        validate_service_keys(valid)
+        for index in (0, 1, 3, 4, 5):
+            colliding = valid[:]
+            colliding[index] = valid[2]
+            with self.assertRaises(SystemExit):
+                validate_service_keys(colliding)
+
+
+    async def test_wire_path_and_bearer_use_owner_key_only(self):
+        from unittest.mock import MagicMock
+        class Response:
+            status = 200
+            content_type = "application/json"
+
+            async def json(self):
+                return {}
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *args):
+                return False
+        session = SimpleNamespace(post=MagicMock(return_value=Response()))
+        bridge = Bridge(session, "http://127.0.0.1:8000", GUILD, "a" * 43, "b" * 43, "o" * 43)
+        actor = SimpleNamespace(guild_id=GUILD, user=SimpleNamespace(id=GUILD + 8))
+        await bridge.owner("host", actor)
+        call = session.post.call_args
+        self.assertEqual(call.args[0], "http://127.0.0.1:8000/api/discord/v1/owner/host/")
+        self.assertEqual(call.kwargs["headers"]["Authorization"], "Bearer " + "o" * 43)
+        self.assertFalse(call.kwargs["allow_redirects"])
+        await bridge.member("storage", actor)
+        call = session.post.call_args
+        self.assertEqual(call.args[0], "http://127.0.0.1:8000/api/discord/v1/member/storage/")
+        self.assertEqual(call.kwargs["headers"]["Authorization"], "Bearer " + "a" * 43)
+
+    async def test_rate_limited_response_uses_only_safe_retry_header(self):
+        from unittest.mock import MagicMock
+        class Response:
+            status = 429
+            async def __aenter__(self):
+                return self
+            async def __aexit__(self, *args):
+                return False
+        response = Response()
+        session = SimpleNamespace(post=MagicMock(return_value=response))
+        bridge = Bridge(session, "http://127.0.0.1:8000", GUILD, "a" * 43, "b" * 43, "o" * 43)
+        response.headers = {"Retry-After": "45"}
+        with self.assertRaisesRegex(Exception, "45 seconds"):
+            await bridge.call("owner", "host")
+        response.headers = {"Retry-After": "untrusted text"}
+        with self.assertRaisesRegex(Exception, "Try again later") as error:
+            await bridge.call("owner", "host")
+        self.assertNotIn("untrusted", str(error.exception))
