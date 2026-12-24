@@ -1,0 +1,291 @@
+{
+  "ack": {
+    "catalog_digest": "c5a6e4a4adce71a32342e7ac535d96931d9eca6f1e91557b242af94de8ccf121",
+    "digest": "a06c9ef440d875529072ec13d99044bc64be5e9ce3152ca659d828192c4014c3",
+    "guild_id": "123456789012345671",
+    "instance_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lease_epoch": 1,
+    "modules": {
+      "aliases": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "anilist": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "automod": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "bookmarks": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "custom": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "feeds": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "logging": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "moderation": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "modmail": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "reports": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "roles": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "scheduled": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "tickets": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "translation": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "utilities": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "voice": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "warning_points": {
+        "reason": "disabled",
+        "state": "disabled"
+      },
+      "welcome": {
+        "reason": "disabled",
+        "state": "disabled"
+      }
+    },
+    "revision": 1,
+    "schema": 3,
+    "sequence": 1,
+    "supported_commands": [
+      "anilist.anime-discover",
+      "anilist.anime-follow",
+      "anilist.anime-list",
+      "anilist.anime-next",
+      "anilist.anime-premieres",
+      "anilist.anime-search",
+      "anilist.anime-season",
+      "anilist.anime-unfollow",
+      "anilist.manga-discover",
+      "anilist.manga-search",
+      "bookmarks.bookmark-delete",
+      "bookmarks.bookmark-message",
+      "bookmarks.bookmarks",
+      "custom.custom",
+      "custom.custom-delete",
+      "custom.custom-set",
+      "logging.report-message",
+      "moderation.ban",
+      "moderation.case",
+      "moderation.case-edit",
+      "moderation.cases",
+      "moderation.history",
+      "moderation.kick",
+      "moderation.lock",
+      "moderation.purge",
+      "moderation.slowmode",
+      "moderation.timeout",
+      "moderation.unlock",
+      "moderation.warn",
+      "roles.role",
+      "roles.role-panel",
+      "scheduled.cancel-schedule",
+      "scheduled.remind",
+      "scheduled.schedule",
+      "tickets.ticket",
+      "tickets.ticket-close",
+      "tickets.ticket-transcript",
+      "translation.translate",
+      "utilities.afk",
+      "utilities.afk-status",
+      "utilities.avatar",
+      "utilities.banner",
+      "utilities.help",
+      "utilities.ping",
+      "utilities.poll",
+      "utilities.serverinfo",
+      "utilities.timestamp",
+      "utilities.uptime",
+      "utilities.userinfo"
+    ],
+    "supported_modules": [
+      "anilist",
+      "automod",
+      "bookmarks",
+      "custom",
+      "feeds",
+      "logging",
+      "moderation",
+      "roles",
+      "scheduled",
+      "tickets",
+      "translation",
+      "utilities",
+      "voice",
+      "welcome"
+    ],
+    "supported_workers": [
+      "anilist.airing-dispatch"
+    ]
+  },
+  "authority_request": {
+    "catalog_digest": "c5a6e4a4adce71a32342e7ac535d96931d9eca6f1e91557b242af94de8ccf121",
+    "digest": "a06c9ef440d875529072ec13d99044bc64be5e9ce3152ca659d828192c4014c3",
+    "guild_id": "123456789012345671",
+    "instance_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lease_epoch": 1,
+    "revision": 1,
+    "schema": 3
+  },
+  "authority_response": {
+    "catalog_digest": "c5a6e4a4adce71a32342e7ac535d96931d9eca6f1e91557b242af94de8ccf121",
+    "current": true,
+    "digest": "a06c9ef440d875529072ec13d99044bc64be5e9ce3152ca659d828192c4014c3",
+    "guild_id": "123456789012345671",
+    "instance_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lease_epoch": 1,
+    "revision": 1,
+    "schema": 3
+  },
+  "catalog_digest": "c5a6e4a4adce71a32342e7ac535d96931d9eca6f1e91557b242af94de8ccf121",
+  "default_desired_digest": "a06c9ef440d875529072ec13d99044bc64be5e9ce3152ca659d828192c4014c3",
+  "envelope": {
+    "catalog_digest": "c5a6e4a4adce71a32342e7ac535d96931d9eca6f1e91557b242af94de8ccf121",
+    "desired": {
+      "command_denies": {},
+      "modules": {
+        "aliases": {
+          "enabled": false,
+          "settings": {}
+        },
+        "anilist": {
+          "enabled": false,
+          "settings": {
+            "airing_dispatch": false
+          }
+        },
+        "automod": {
+          "enabled": false,
+          "settings": {
+            "block_links": false,
+            "raid_limit": 10,
+            "spam_limit": 6,
+            "words": ""
+          }
+        },
+        "bookmarks": {
+          "enabled": false,
+          "settings": {}
+        },
+        "custom": {
+          "enabled": false,
+          "settings": {}
+        },
+        "feeds": {
+          "enabled": false,
+          "settings": {
+            "feed_channel": "",
+            "github_repo": "",
+            "rss_feed": ""
+          }
+        },
+        "logging": {
+          "enabled": false,
+          "settings": {
+            "log_channel": ""
+          }
+        },
+        "moderation": {
+          "enabled": false,
+          "settings": {}
+        },
+        "modmail": {
+          "enabled": false,
+          "settings": {}
+        },
+        "reports": {
+          "enabled": false,
+          "settings": {}
+        },
+        "roles": {
+          "enabled": false,
+          "settings": {
+            "auto_role": "",
+            "raid_role": "",
+            "self_role": ""
+          }
+        },
+        "scheduled": {
+          "enabled": false,
+          "settings": {}
+        },
+        "tickets": {
+          "enabled": false,
+          "settings": {
+            "ticket_category": ""
+          }
+        },
+        "translation": {
+          "enabled": false,
+          "settings": {}
+        },
+        "utilities": {
+          "enabled": false,
+          "settings": {}
+        },
+        "voice": {
+          "enabled": false,
+          "settings": {
+            "voice_lobby": ""
+          }
+        },
+        "warning_points": {
+          "enabled": false,
+          "settings": {}
+        },
+        "welcome": {
+          "enabled": false,
+          "settings": {
+            "farewell_channel": "",
+            "farewell_text": "",
+            "welcome_channel": "",
+            "welcome_text": ""
+          }
+        }
+      },
+      "schema": 3
+    },
+    "digest": "a06c9ef440d875529072ec13d99044bc64be5e9ce3152ca659d828192c4014c3",
+    "guild_id": "123456789012345671",
+    "instance_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "lease_epoch": 1,
+    "lease_seconds": 90,
+    "revision": 1,
+    "schema": 3
+  }
+}

@@ -1,22 +1,21 @@
 """Opt-in server commands. Permission checks run at execution time."""
 import asyncio
-from collections import defaultdict, deque
-from datetime import datetime, timedelta, timezone
 import logging
-import io
 import os
 import re
 import time
-import uuid
 import xml.etree.ElementTree as ET
+from collections import defaultdict, deque
+from datetime import datetime, timedelta, timezone
 
 import aiohttp
 import discord
-from discord import app_commands
 from discord.ext import tasks
 
 from appeals import AppealBridgeError, AppealWorker
-from configuration import defaults, validate
+from cogs.core import ModuleStatus, RegisteredCommand
+from cogs.registry import install_features, module_catalog, module_enabled
+from configuration import ID, defaults, validate
 from moderation import ModerationCases, clean_reason
 from moderation_sync import ModerationWorker
 from replies import send_reply
@@ -47,6 +46,9 @@ class Modules:
             self.moderation_sync = ModerationWorker(bot, self.cases, moderation_key)
         self.config = defaults()
         self.last_refresh = 0
+        self._config_invalid = False
+        self._registered_commands: tuple[RegisteredCommand, ...] | None = None
+        self._install_failed = False
         self.started = time.monotonic()
         self.messages = defaultdict(deque)
         self.joins = deque()
@@ -59,15 +61,24 @@ class Modules:
         return self.bot.get_guild(self.bot.guild_id)
 
     def enabled(self, module):
-        return time.monotonic() - self.last_refresh < 90 and self.config["modules"][module]
+        # Legacy hooks, global installs and background workers are intentionally
+        # blocked in V2; supported home commands enter through check().
+        if getattr(self.bot, "config_mode", "v1") == "v2":
+            return False
+        return module_enabled(module, self.config, self.last_refresh, invalid=self._config_invalid)
 
     def channel(self, key):
         guild = self.guild
-        return guild.get_channel(int(self.config[key])) if guild and self.config[key] else None
+        value = self.config.get(key) if isinstance(self.config, dict) else None
+        if guild and isinstance(value, str) and ID.fullmatch(value):
+            return guild.get_channel(int(value))
+        return None
 
     def role(self, key):
         guild = self.guild
-        role = guild.get_role(int(self.config[key])) if guild and self.config[key] else None
+        value = self.config.get(key) if isinstance(self.config, dict) else None
+        role = (guild.get_role(int(value))
+                if guild and isinstance(value, str) and ID.fullmatch(value) else None)
         if (role and not role.is_default() and not role.managed and guild.me
                 and role < guild.me.top_role and role.permissions.value == 0
                 and not any(channel.overwrites_for(role).pair()[0].value for channel in guild.channels)):
@@ -75,11 +86,22 @@ class Modules:
         return None
 
     async def send(self, interaction, message, **options):
-        await send_reply(interaction, message, **options)
+        if getattr(self.bot, "config_mode", "v1") == "v2":
+            from v2_ingress import cleanup_pending_response
+            try:
+                await send_reply(interaction, message, **options)
+            finally:
+                await cleanup_pending_response(interaction)
+        else:
+            await send_reply(interaction, message, **options)
 
     async def check(self, interaction, module, perm=None, target=None):
-        if interaction.guild_id != self.bot.guild_id or not self.enabled(module):
+        v2 = getattr(self.bot, "config_mode", "v1") == "v2"
+        if interaction.guild_id != self.bot.guild_id or (not v2 and not self.enabled(module)):
             await self.send(interaction, "This module is disabled or unavailable.", warning=True)
+            return False
+        if v2 and (self.bot.v2_consumer is None or not self.bot.v2_consumer.legacy_ready(interaction, module)):
+            await self.send(interaction, "This command is disabled or unavailable.", warning=True)
             return False
         owner_override = module == "moderation" and self.bot.is_home_owner(interaction)
         if perm and (not isinstance(interaction.user, discord.Member)
@@ -93,6 +115,12 @@ class Modules:
                     or (not owner_override and actor.id != guild.owner_id and target.top_role >= actor.top_role)
                     or target.top_role >= guild.me.top_role):
                 await self.send(interaction, "That member is outside your or the bot's role hierarchy.", warning=True)
+                return False
+        if v2:
+            consumer = self.bot.v2_consumer
+            await consumer.begin_response(interaction, module)
+            if not await consumer.permit_legacy(interaction, module, perm=perm, target=target):
+                await self.send(interaction, "This command is disabled or unavailable.", warning=True)
                 return False
         return True
 
@@ -148,398 +176,28 @@ class Modules:
                     LOG.warning("Could not post audit event.")
         return False
 
-    def install(self):
-        tree, guild = self.bot.tree, self.bot.guild
-        def command(name, description):
-            return tree.command(name=name, description=description, guild=guild)
+    def install(self) -> tuple[RegisteredCommand, ...]:
+        """Register each built-in feature once; switching modules gates execution only."""
+        if self._install_failed:
+            raise RuntimeError("Feature registration failed; create a fresh bot instance.")
+        if self._registered_commands is None:
+            # A failing registrar may already have added commands to the tree.
+            # Fail startup and never retry that partially initialized instance.
+            self._install_failed = True
+            self._registered_commands = install_features(self)
+            self._install_failed = False
+        return self._registered_commands
 
-        @command("ban", "Ban a member")
-        async def ban(i: discord.Interaction, member: discord.Member, reason: str):
-            if await self.check(i, "moderation", "ban_members", member):
-                await self.apply_case(
-                    i, member, "ban", reason,
-                    lambda audit_reason: member.ban(reason=audit_reason, delete_message_seconds=0),
-                )
+    @property
+    def registered_commands(self) -> tuple[RegisteredCommand, ...]:
+        """Immutable metadata for the commands actually installed by feature registrars."""
+        return self._registered_commands or ()
 
-        @command("kick", "Kick a member")
-        async def kick(i: discord.Interaction, member: discord.Member, reason: str):
-            if await self.check(i, "moderation", "kick_members", member):
-                await self.apply_case(
-                    i, member, "kick", reason, lambda audit_reason: member.kick(reason=audit_reason)
-                )
-
-        @command("timeout", "Timeout a member; zero minutes removes it")
-        async def timeout(i: discord.Interaction, member: discord.Member, minutes: app_commands.Range[int, 0, 40320], reason: str):
-            if await self.check(i, "moderation", "moderate_members", member):
-                await self.defer(i)
-                await member.timeout(timedelta(minutes=minutes) if minutes else None, reason=reason[:400])
-                await self.log(f"Timeout: {member.id}, {minutes} minutes, by {i.user.id}")
-                await self.send(i, "Timeout updated.")
-
-        @command("warn", "Record a moderation warning")
-        async def warn(i: discord.Interaction, member: discord.Member, reason: str):
-            if await self.check(i, "moderation", "moderate_members", member):
-                await self.apply_case(i, member, "warn", reason)
-
-        @command("history", "View recent moderation cases for a member")
-        async def history(i: discord.Interaction, member: discord.Member):
-            if not await self.check(i, "moderation", "moderate_members"):
-                return
-            current = self.cases.list(i.guild_id, member.id)
-            legacy = self.store.items("warning", member.id)[-10:]
-            lines = self.case_lines(current)
-            lines += [f"Legacy warning · {discord.utils.escape_markdown(row['reason'][:150])}"
-                      for _, row in reversed(legacy)]
-            await self.send(i, "\n".join(lines) or "No cases for this member.")
-
-        @command("cases", "List moderation cases, including departed members")
-        async def cases(i: discord.Interaction, user_id: str = "",
-                        before: app_commands.Range[int, 1] | None = None):
-            if not await self.check(i, "moderation", "moderate_members"):
-                return
-            user_id = user_id.strip()
-            if user_id and not re.fullmatch(r"[1-9][0-9]{16,19}", user_id):
-                return await self.send(i, "Enter a Discord user ID.", warning=True)
-            rows = self.cases.list(i.guild_id, user_id or None, before=before or 2**53)
-            if not rows:
-                return await self.send(i, "No matching cases.")
-            lines = self.case_lines(rows)
-            if len(rows) == 10:
-                lines.append(f"Use before: {rows[-1]['number']} to see older cases.")
-            await self.send(i, "\n".join(lines), title="Moderation cases")
-
-        @command("case", "View a moderation case and its latest reason edits")
-        async def case(i: discord.Interaction, number: app_commands.Range[int, 1]):
-            if not await self.check(i, "moderation", "moderate_members"):
-                return
-            row = self.cases.get(i.guild_id, number)
-            if row is None:
-                return await self.send(i, "Case not found in this server.", warning=True)
-            edits = self.cases.edits(i.guild_id, number)[:4]
-            lines = [
-                f"**Action:** {row['action']} ({row['status']})",
-                f"**User ID:** {row['subject']} · **Moderator ID:** {row['actor']}",
-                f"**Reason:** {discord.utils.escape_markdown(row['reason'])}",
-            ]
-            if edits:
-                lines.append("**Latest reason edits**")
-                lines.extend(
-                    f"{edit['created'][:10]} · {edit['editor']} · "
-                    f"{discord.utils.escape_markdown(edit['previous'])} → "
-                    f"{discord.utils.escape_markdown(edit['replacement'])}"
-                    for edit in edits
-                )
-            await self.send(i, "\n".join(lines), title=f"Moderation case #{number}")
-
-        @command("case-edit", "Correct a reason without overwriting its edit history")
-        async def case_edit(i: discord.Interaction, number: app_commands.Range[int, 1], reason: str):
-            if not await self.check(i, "moderation", "moderate_members"):
-                return
-            try:
-                changed = self.cases.revise(
-                    guild=i.guild_id, number=number, editor=i.user.id, reason=reason,
-                    supervisor=(self.bot.is_home_owner(i) or i.permissions.manage_guild
-                                or i.user.id == i.guild.owner_id),
-                )
-            except (LookupError, PermissionError, ValueError) as exc:
-                return await self.send(i, str(exc), warning=True)
-            await self.send(i, "Reason updated. The original is still in the audit history."
-                            if changed else "That reason is already saved.", title=f"Case #{number}")
-
-        @command("purge", "Delete recent messages in this channel")
-        async def purge(i: discord.Interaction, count: app_commands.Range[int, 1, 100]):
-            if await self.check(i, "moderation", "manage_messages") and isinstance(i.channel, discord.TextChannel):
-                await i.response.defer(ephemeral=True)
-                messages = await i.channel.purge(limit=count, check=lambda m: not m.pinned)
-                await self.log(f"Purge: {len(messages)} messages in {i.channel_id} by {i.user.id}")
-                await self.send(i, f"Deleted {len(messages)} messages.")
-
-        @command("slowmode", "Set channel slowmode in seconds")
-        async def slowmode(i: discord.Interaction, seconds: app_commands.Range[int, 0, 21600]):
-            if await self.check(i, "moderation", "manage_channels") and isinstance(i.channel, discord.TextChannel):
-                await self.defer(i)
-                await i.channel.edit(slowmode_delay=seconds)
-                await self.send(i, "Slowmode updated.")
-
-        async def lock_channel(i, locked):
-            if not await self.check(i, "moderation", "manage_roles") or not isinstance(i.channel, discord.TextChannel):
-                return
-            await self.defer(i)
-            overwrite = i.channel.overwrites_for(i.guild.default_role)
-            previous = self.store.get("lock", i.guild_id, i.channel_id)
-            if locked and previous is None:
-                previous_send = overwrite.send_messages
-                overwrite.send_messages = False
-            elif not locked and previous is not None:
-                overwrite.send_messages = previous["send"]
-            else:
-                return await self.send(i, "Already locked or no bot-managed lock.")
-            await i.channel.set_permissions(i.guild.default_role, overwrite=overwrite)
-            if locked:
-                self.store.put("lock", i.guild_id, i.channel_id, {"send": previous_send})
-            else:
-                self.store.delete("lock", i.guild_id, i.channel_id)
-            await self.send(i, "Channel overwrite updated. Explicit role allowances can still apply.")
-
-        @command("lock", "Lock the default role's send permission")
-        async def lock(i: discord.Interaction):
-            await lock_channel(i, True)
-
-        @command("unlock", "Restore the previous default-role send permission")
-        async def unlock(i: discord.Interaction):
-            await lock_channel(i, False)
-
-        @command("userinfo", "View basic member information")
-        async def userinfo(i: discord.Interaction, user: discord.User):
-            if await self.check(i, "utilities"):
-                await self.send(i, f"{user} • ID {user.id} • created <t:{int(user.created_at.timestamp())}:D>",
-                                private=False, thumbnail=str(user.display_avatar.url))
-
-        @command("avatar", "View a profile avatar")
-        async def avatar(i: discord.Interaction, user: discord.User):
-            if await self.check(i, "utilities"):
-                await self.send(i, f"Avatar for {user}.", title="Discord avatar",
-                                private=False, image=str(user.display_avatar.url))
-
-        @command("banner", "View a profile banner")
-        async def banner(i: discord.Interaction, user: discord.User):
-            if await self.check(i, "utilities"):
-                try:
-                    full = await asyncio.wait_for(self.bot.fetch_user(user.id), timeout=1.5)
-                except (discord.HTTPException, TimeoutError):
-                    return await self.send(i, "Couldn't load that banner. Try again.", warning=True)
-                await self.send(i, f"Banner for {full}." if full.banner else "No profile banner.",
-                                private=False, image=str(full.banner.url) if full.banner else None)
-
-        @command("serverinfo", "View server information and statistics")
-        async def serverinfo(i: discord.Interaction):
-            if await self.check(i, "utilities"):
-                g = i.guild
-                await self.send(i, f"{g.name} • {g.member_count} members • {len(g.channels)} channels • {len(g.roles)} roles",
-                                private=False)
-
-        @command("ping", "Check bot latency")
-        async def ping(i: discord.Interaction):
-            if await self.check(i, "utilities"):
-                await self.send(i, f"{self.bot.latency * 1000:.0f} ms", private=False)
-
-        @command("uptime", "Check how long the bot has been running")
-        async def uptime(i: discord.Interaction):
-            if await self.check(i, "utilities"):
-                await self.send(i, str(timedelta(seconds=int(time.monotonic()-self.started))), private=False)
-
-        @command("timestamp", "Create a Discord timestamp from an ISO 8601 date")
-        async def timestamp(i: discord.Interaction, date: str):
-            if await self.check(i, "utilities"):
-                try:
-                    dt = datetime.fromisoformat(date)
-                    if dt.tzinfo is None:
-                        raise ValueError
-                    stamp = f"<t:{int(dt.timestamp())}:F>"
-                    await self.send(i, f"{stamp}\n`{stamp}`", private=False)
-                except (ValueError, OverflowError):
-                    await self.send(i, "Use an ISO date with offset, e.g. 2026-12-18T10:00:00-05:00.")
-
-        # Global user-install commands deliberately never expose server or website administration.
-        if os.getenv("EVANESCENT_USER_INSTALL") == "1":
-            @tree.command(name="my-ping", description="Check bot latency anywhere")
-            @app_commands.allowed_installs(guilds=False, users=True)
-            @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-            async def my_ping(i: discord.Interaction):
-                if self.enabled("utilities"):
-                    await self.send(i, f"{self.bot.latency * 1000:.0f} ms")
-                else:
-                    await self.send(i, "Utilities are disabled.")
-
-            @tree.command(name="my-avatar", description="View your Discord avatar anywhere")
-            @app_commands.allowed_installs(guilds=False, users=True)
-            @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-            async def my_avatar(i: discord.Interaction):
-                if self.enabled("utilities"):
-                    await self.send(i, "Your current profile picture.", title="Discord avatar",
-                                    image=str(i.user.display_avatar.url))
-                else:
-                    await self.send(i, "Utilities are disabled.", warning=True)
-
-            @tree.context_menu(name="Save private bookmark")
-            @app_commands.allowed_installs(guilds=False, users=True)
-            @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-            async def universal_bookmark(i: discord.Interaction, message: discord.Message):
-                if self.enabled("bookmarks"):
-                    self.store.put("bookmark", i.user.id, message.id, message.jump_url)
-                    await self.send(i, "Bookmark saved privately.")
-                else:
-                    await self.send(i, "Bookmarks are disabled.")
-
-            @tree.command(name="my-bookmarks", description="View your bookmarks anywhere")
-            @app_commands.allowed_installs(guilds=False, users=True)
-            @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
-            async def my_bookmarks(i: discord.Interaction):
-                if self.enabled("bookmarks"):
-                    await self.send(i, "\n".join(f"{k}: {v}" for k,v in self.store.items("bookmark", i.user.id)[-10:]) or "No bookmarks.")
-                else:
-                    await self.send(i, "Bookmarks are disabled.")
-
-        @command("help", "List enabled modules")
-        async def help_command(i: discord.Interaction):
-            if i.guild_id == self.bot.guild_id:
-                enabled = ", ".join(key for key in self.config["modules"] if self.enabled(key))
-                await self.send(
-                    i, f"**Enabled modules:** {enabled or 'None'}\n**Media:** /link, /storage",
-                    private=False,
-                )
-
-        @command("poll", "Create a two-option poll")
-        async def poll(i: discord.Interaction, question: str, first: str, second: str):
-            if await self.check(i, "utilities"):
-                p = discord.Poll(question=question[:300], duration=timedelta(hours=24))
-                p.add_answer(text=first[:55])
-                p.add_answer(text=second[:55])
-                await self.send(i, "Vote below. The poll stays open for 24 hours.",
-                                title="Server poll", private=False, poll=p)
-
-        @command("afk", "Set or clear your AFK status")
-        async def afk(i: discord.Interaction, reason: str = ""):
-            if await self.check(i, "utilities"):
-                if reason:
-                    self.afk[i.user.id] = reason[:150]
-                else:
-                    self.afk.pop(i.user.id, None)
-                await self.send(i, "AFK status updated.", private=False)
-
-        @command("afk-status", "Check a member's AFK status")
-        async def afk_status(i: discord.Interaction, member: discord.Member):
-            if await self.check(i, "utilities"):
-                await self.send(i, self.afk.get(member.id, "Not marked AFK."))
-
-        @command("remind", "Schedule a personal DM reminder")
-        async def remind(i: discord.Interaction, minutes: app_commands.Range[int, 1, 43200], text: str):
-            if await self.check(i, "scheduled"):
-                if sum(job.get("user") == str(i.user.id) for _, job in self.store.items("job", self.bot.guild_id)) >= 20:
-                    return await self.send(i, "You can have at most 20 pending reminders.")
-                key = uuid.uuid4().hex
-                self.store.put("job", self.bot.guild_id, key, {"due": time.time()+minutes*60, "user": str(i.user.id), "text": text[:1000]})
-                await self.send(i, f"Reminder scheduled: {key}")
-
-        @command("schedule", "Schedule a one-time channel announcement")
-        async def schedule(i: discord.Interaction, channel: discord.TextChannel, minutes: app_commands.Range[int, 1, 43200], text: str, repeat_minutes: app_commands.Range[int, 60, 43200] | None = None):
-            if await self.check(i, "scheduled", "manage_guild") and channel.permissions_for(i.user).send_messages:
-                key = uuid.uuid4().hex
-                self.store.put("job", self.bot.guild_id, key, {"due": time.time()+minutes*60, "channel": str(channel.id), "actor": str(i.user.id), "text": text[:1000], "repeat": repeat_minutes})
-                await self.send(i, f"Announcement scheduled: {key}")
-
-        @command("cancel-schedule", "Cancel your scheduled job or a server announcement")
-        async def cancel(i: discord.Interaction, job_id: str):
-            if await self.check(i, "scheduled"):
-                job = self.store.get("job", self.bot.guild_id, job_id)
-                if job and (job.get("user") == str(i.user.id) or (job.get("channel") and i.permissions.manage_guild)):
-                    self.store.delete("job", self.bot.guild_id, job_id)
-                    return await self.send(i, "Canceled.")
-                await self.send(i, "Job not found or not yours.")
-
-        @command("custom-set", "Save an administrator-defined text response")
-        async def custom_set(i: discord.Interaction, name: str, text: str):
-            if await self.check(i, "custom", "manage_guild"):
-                if not re.fullmatch(r"[a-z0-9_-]{1,32}", name):
-                    return await self.send(i, "Use up to 32 lowercase letters, digits, underscores or hyphens.")
-                self.store.put("custom", i.guild_id, name, text[:1000])
-                await self.send(i, "Response saved.")
-
-        @command("custom", "Run a saved text response")
-        async def custom(i: discord.Interaction, name: str):
-            if await self.check(i, "custom"):
-                response = self.store.get("custom", i.guild_id, name)
-                if response is None:
-                    await self.send(i, "Unknown command.", warning=True)
-                else:
-                    await self.send(i, response, private=False)
-
-        @command("custom-delete", "Remove a custom response")
-        async def custom_delete(i: discord.Interaction, name: str):
-            if await self.check(i, "custom", "manage_guild"):
-                self.store.delete("custom", i.guild_id, name)
-                await self.send(i, "Removed.")
-
-        @tree.context_menu(name="Bookmark message", guild=guild)
-        async def bookmark(i: discord.Interaction, message: discord.Message):
-            if await self.check(i, "bookmarks"):
-                self.store.put("bookmark", i.user.id, message.id, message.jump_url)
-                await self.send(i, "Bookmark saved privately.")
-
-        @command("bookmarks", "View your private message bookmarks")
-        async def bookmarks(i: discord.Interaction):
-            if await self.check(i, "bookmarks"):
-                await self.send(i, "\n".join(f"{k}: {v}" for k,v in self.store.items("bookmark", i.user.id)[-10:]) or "No bookmarks.")
-
-        @command("bookmark-delete", "Remove a private bookmark")
-        async def bookmark_delete(i: discord.Interaction, message_id: str):
-            if await self.check(i, "bookmarks"):
-                self.store.delete("bookmark", i.user.id, message_id)
-                await self.send(i, "Removed.")
-
-        @command("role", "Toggle the self-service role")
-        async def role(i: discord.Interaction):
-            if await self.check(i, "roles"):
-                await self.toggle_role(i)
-
-        @command("role-panel", "Post a self-service role button")
-        async def panel(i: discord.Interaction):
-            if await self.check(i, "roles", "manage_roles"):
-                await self.send(i, "Use the button to add or remove the role.", title="Choose your role",
-                                private=False, view=self.role_view())
-
-        @command("ticket", "Open a private support ticket")
-        async def ticket(i: discord.Interaction):
-            if not await self.check(i, "tickets"):
-                return
-            category = self.channel("ticket_category")
-            if not isinstance(category, discord.CategoryChannel):
-                return await self.send(i, "No ticket category is configured.")
-            await self.defer(i)
-            async with self.ticket_locks[i.user.id]:
-                await self.open_ticket(i, category)
-
-        @command("ticket-transcript", "Export the messages you can see in this ticket")
-        async def transcript(i: discord.Interaction):
-            if not await self.check(i, "tickets"):
-                return
-            owner = next((u for u,c in self.store.items("ticket", i.guild_id) if c == str(i.channel_id)), None)
-            if owner is None or not i.permissions.read_message_history or not i.permissions.view_channel:
-                return await self.send(i, "This is not a ticket you can read.")
-            if not self.bot.intents.message_content:
-                return await self.send(i, "Message Content intent is required for transcripts.")
-            await i.response.defer(ephemeral=True)
-            lines = []
-            async for message in i.channel.history(limit=500):
-                lines.append(f"{message.created_at.isoformat()} {message.author.id}: {message.clean_content}")
-            payload = "\n".join(reversed(lines)).encode("utf-8")
-            await self.send(i, "Latest 500 ticket messages; attachments are not included.",
-                            file=discord.File(io.BytesIO(payload), filename="ticket.txt"))
-
-        @command("ticket-close", "Close a ticket channel")
-        async def close_ticket(i: discord.Interaction):
-            if not await self.check(i, "tickets"):
-                return
-            owner = next((u for u,c in self.store.items("ticket", i.guild_id) if c == str(i.channel_id)), None)
-            if owner is None or (owner != str(i.user.id) and not i.permissions.manage_channels):
-                return await self.send(i, "Not your ticket.")
-            await self.send(i, "Closing ticket.")
-            await i.channel.delete(reason="Support ticket closed")
-            self.store.delete("ticket", i.guild_id, owner)
-
-        @command("translate", "Translate explicitly supplied text using configured provider")
-        async def translate(i: discord.Interaction, language: str, text: str, consent: bool):
-            if await self.check(i, "translation"):
-                if not consent:
-                    return await self.send(i, "Text is sent to the configured translation provider. Set consent to true to continue.")
-                await self.translate(i, language, text)
-
-        @tree.context_menu(name="Report message", guild=guild)
-        async def report(i: discord.Interaction, message: discord.Message):
-            if await self.check(i, "logging"):
-                await self.defer(i)
-                sent = await self.log(f"Report by {i.user.id}: {message.jump_url}")
-                await self.send(i, "Report submitted." if sent else "Report could not be delivered.")
+    def catalog(self) -> tuple[ModuleStatus, ...]:
+        """Read-only configuration/freshness view, not a Discord permission audit."""
+        if getattr(self.bot, "config_mode", "v1") == "v2":
+            return self.bot.v2_consumer.catalog()
+        return module_catalog(self.config, self.last_refresh, invalid=self._config_invalid)
 
     async def open_ticket(self, i, category):
         if self.store.get("ticket", i.guild_id, i.user.id):
@@ -609,8 +267,13 @@ class Modules:
 
     @tasks.loop(seconds=30)
     async def refresh(self):
+        if getattr(self.bot, "config_mode", "v1") == "v2":
+            return
         key = os.getenv("EVANESCENT_DISCORD_CONFIG_KEY", "")
-        if not key or not self.bot.is_ready() or not self.guild:
+        if not key:
+            self._config_invalid = True
+            return
+        if not self.bot.is_ready() or not self.guild:
             return
         try:
             async with self.bot.bridge.session.post(
@@ -618,10 +281,29 @@ class Modules:
                 json={"guild_id": str(self.bot.guild_id)}, headers={"Authorization": f"Bearer {key}"},
                 allow_redirects=False,
             ) as response:
-                response.raise_for_status()
-                self.config = validate(await response.json())
+                if response.status != 200:
+                    # Rate-limited or failed transport can retain a last valid
+                    # snapshot only until its TTL. Redirects, unexpected 2xx and
+                    # other non-success responses cannot authorize or renew it.
+                    if response.status == 429 or 500 <= response.status <= 599:
+                        LOG.warning("Configuration refresh failed; modules expire after 90 seconds.")
+                        return
+                    self._config_invalid = True
+                    LOG.warning("Configuration response unavailable; modules disabled until refresh.")
+                    return
+                try:
+                    config = validate(await response.json())
+                except (aiohttp.ContentTypeError, TypeError, ValueError, RecursionError):
+                    # A malformed successful response is not a usable snapshot.
+                    # Keep the last-known switches for display, but stop execution.
+                    self._config_invalid = True
+                    LOG.warning("Invalid configuration response; modules unavailable until a valid refresh.")
+                    return
+                self.config = config
                 self.last_refresh = time.monotonic()
+                self._config_invalid = False
         except (aiohttp.ClientError, ValueError, TimeoutError):
+            # Transport failures retain the previous valid snapshot only until its TTL.
             LOG.warning("Configuration refresh failed; modules expire after 90 seconds.")
 
     @tasks.loop(seconds=20)

@@ -1,6 +1,7 @@
 """Run the Evanescent Discord bridge in a single configured server."""
 
 import asyncio
+from contextlib import AsyncExitStack
 import logging
 import os
 import re
@@ -106,7 +107,7 @@ def allowed_channel(channel, guild, member):
 
 class EvanescentBot(discord.Client):
     def __init__(self, bridge, guild_id, state_path=None, *, alert_targets=frozenset(),
-                 owner_discord_id=None):
+                 owner_discord_id=None, config_mode="v1", v2_factory=None):
         intents = discord.Intents.none()
         intents.guilds = True
         intents.guild_messages = True
@@ -114,6 +115,12 @@ class EvanescentBot(discord.Client):
         intents.members = os.getenv("EVANESCENT_MEMBER_INTENT") == "1"
         intents.message_content = os.getenv("EVANESCENT_MESSAGE_INTENT") == "1"
         super().__init__(intents=intents, allowed_mentions=NO_MENTIONS)
+        if config_mode not in {"v1", "v2"} or (config_mode == "v2" and (not state_path or not callable(v2_factory))):
+            raise ValueError("Explicit V2 mode requires a configured state and consumer.")
+        self.config_mode = config_mode
+        self.v2_consumer = None
+        self._v2_closed = False
+        self._v2_ingress = set()
         self.bridge = bridge
         self.guild_id = guild_id
         raw_owner = os.getenv("EVANESCENT_DISCORD_OWNER_ID", "") if owner_discord_id is None else str(owner_discord_id)
@@ -121,25 +128,64 @@ class EvanescentBot(discord.Client):
             raise ValueError("Set EVANESCENT_DISCORD_OWNER_ID to a valid Discord user ID.")
         self.owner_discord_id = int(raw_owner) if raw_owner else None
         self.guild = discord.Object(id=guild_id)
-        self.tree = app_commands.CommandTree(self)
+        if self.config_mode == "v2":
+            from v2_ingress import V2CommandTree
+            self.tree = V2CommandTree(self)
+        else:
+            self.tree = app_commands.CommandTree(self)
 
         @self.tree.error
         async def command_error(interaction, error):
             LOG.warning("Discord command failed: %s", type(error).__name__)
-            await send_reply(
+            reply = (self.modules.send if self.config_mode == "v2" and self.modules is not None
+                     else send_reply)
+            await reply(
                 interaction, "The command could not be completed. Check bot permissions.",
                 title="Could not complete command", warning=True,
             )
 
         self.register_commands()
         self.modules = Modules(self, state_path) if state_path else None
+        if self.config_mode == "v2":
+            self.v2_consumer = v2_factory(self)
 
         if alert_targets and not self.modules:
             raise ValueError("Moderation state is required for federation.")
         self.federation = (Federation(self, self.modules.cases, alert_targets)
                            if alert_targets else None)
 
+    def track_v2_ingress(self, task):
+        if task is not None and task not in self._v2_ingress:
+            self._v2_ingress.add(task)
+            task.add_done_callback(self._v2_ingress.discard)
+
+    def dispatch(self, event, /, *args, **kwargs):
+        if getattr(self, "config_mode", "v1") == "v2" and self._v2_closed:
+            return
+        return super().dispatch(event, *args, **kwargs)
+
+    def _schedule_event(self, coro, event_name, *args, **kwargs):
+        task = super()._schedule_event(coro, event_name, *args, **kwargs)
+        if self.config_mode == "v2":
+            self.track_v2_ingress(task)
+        return task
+
     async def setup_hook(self):
+        if self.config_mode == "v2":
+            try:
+                await self.v2_consumer.initialize()
+                await self._setup_runtime()
+            except BaseException:
+                await self.v2_consumer.close()
+                raise
+        else:
+            await self._setup_runtime()
+
+    async def on_ready(self):
+        if self.v2_consumer is not None:
+            await self.v2_consumer.gateway_ready()
+
+    async def _setup_runtime(self):
         await self.tree.sync(guild=self.guild)
         if self.modules:
             await self.tree.sync()  # Clear old global commands if user installs are disabled.
@@ -148,10 +194,13 @@ class EvanescentBot(discord.Client):
                 await self.tree.sync(guild=discord.Object(id=target))
         self.announce.start()
         if self.modules:
-            self.add_view(self.modules.role_view())
-            self.modules.refresh.start()
-            self.modules.dispatch.start()
-            self.modules.feeds.start()
+            if self.config_mode == "v1":
+                self.add_view(self.modules.role_view())
+                self.modules.refresh.start()
+                self.modules.dispatch.start()
+                self.modules.feeds.start()
+            else:
+                await self.v2_consumer.start()
             if self.modules.appeals:
                 self.modules.check_appeals.start()
             if self.modules.moderation_sync:
@@ -442,6 +491,38 @@ class EvanescentBot(discord.Client):
             await self.modules.log(f"Channel updated: {after.id}")
 
     async def close(self):
+        if self.config_mode == "v2":
+            if self._v2_closed:
+                return
+            if asyncio.current_task() in self._v2_ingress:
+                raise RuntimeError("V2 shutdown must be coordinated outside an ingress handler.")
+            self._v2_closed = True
+            # Close admission first. Drain registered command/event users and
+            # protected loops, then close the gateway before shared SQLite.
+            try:
+                if self.v2_consumer is not None:
+                    await self.v2_consumer.close()
+            finally:
+                loops = [self.announce]
+                if self.modules:
+                    loops.extend((self.modules.refresh, self.modules.dispatch, self.modules.feeds,
+                                  self.modules.check_appeals, self.modules.sync_moderation))
+                tasks = {task for task in (loop.get_task() for loop in loops) if task is not None}
+                ingress = set(self._v2_ingress)
+                for loop in loops:
+                    loop.cancel()
+                for task in ingress:
+                    task.cancel()
+                try:
+                    await asyncio.gather(*(task for task in tasks | ingress if task is not asyncio.current_task()),
+                                         return_exceptions=True)
+                finally:
+                    try:
+                        await super().close()
+                    finally:
+                        if self.modules:
+                            self.modules.store.close()
+            return
         self.announce.cancel()
         if self.modules:
             for loop in (self.modules.refresh, self.modules.dispatch, self.modules.feeds,
@@ -480,19 +561,47 @@ async def main():
         )
     ):
         raise SystemExit("Check the guild, separate API keys, and Media origin.")
+    config_mode = os.getenv("EVANESCENT_CONFIG_MODE", "v1")
+    if config_mode not in {"v1", "v2"}:
+        raise SystemExit("Choose exact v1 or explicit v2 configuration mode.")
     keys = [member_key, publisher_key, owner_key]
     keys.extend(os.getenv(f"EVANESCENT_DISCORD_{scope}_KEY", "") for scope in
                 ("CONFIG", "APPEAL", "MODERATION"))
     validate_service_keys(keys)
+    if config_mode == "v2" and not keys[3]:
+        raise SystemExit("V2 requires a separate configuration scope key.")
     try:
         alert_targets = targets_from_env(os.getenv("EVANESCENT_ALERT_TARGET_GUILDS", ""), int(guild))
     except AlertError as exc:
         raise SystemExit(str(exc)) from None
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
+    async with AsyncExitStack() as resources:
+        session = await resources.enter_async_context(
+            aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10))
+        )
         bridge = Bridge(session, origin, int(guild), member_key, publisher_key, owner_key)
+        state_path = os.getenv("EVANESCENT_BOT_STATE", "state/bot.sqlite3")
+        v2_factory = None
+        if config_mode == "v2":
+            from secrets import token_hex
+            from media_transport_v2 import MediaConfigTransportV2
+            from media_contract import bot_configuration_v2 as wire
+            from v2_consumer import V2Consumer
+
+            # Configuration requests have their own cookie-free client, never
+            # inherit unrelated cookies or ambient proxy/authentication state.
+            config_session = await resources.enter_async_context(aiohttp.ClientSession(
+                timeout=aiohttp.ClientTimeout(total=10), trust_env=False,
+                cookie_jar=aiohttp.DummyCookieJar(),
+            ))
+            transport = MediaConfigTransportV2(
+                mode="v2", session=config_session, origin=origin, guild_id=guild,
+                instance_id=token_hex(16), config_key=keys[3], contract=wire,
+            )
+            def v2_factory(bot):
+                return V2Consumer(bot, transport, None, state_path)
         async with EvanescentBot(
-            bridge, int(guild), os.getenv("EVANESCENT_BOT_STATE", "state/bot.sqlite3"),
-            alert_targets=alert_targets,
+            bridge, int(guild), state_path, alert_targets=alert_targets,
+            config_mode=config_mode, v2_factory=v2_factory,
         ) as bot:
             await bot.start(os.environ["DISCORD_BOT_TOKEN"])
 

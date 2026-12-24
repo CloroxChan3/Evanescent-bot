@@ -1,0 +1,4658 @@
+{
+  "bridge-only": {
+    "global": [],
+    "home": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Set the blog announcement channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "blog-channel",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "destination",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media member action",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-account",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member_id",
+              "required": true,
+              "type": 4
+            },
+            {
+              "choices": [
+                {
+                  "name": "Suspend usage",
+                  "value": "suspend"
+                },
+                {
+                  "name": "Restore access",
+                  "value": "restore"
+                },
+                {
+                  "name": "Delete with 30-day recovery",
+                  "value": "delete"
+                }
+              ],
+              "description": "…",
+              "name": "operation",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Approve your pending action with the email code",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-confirm",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media invite",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-invite",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "email",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Owner-only storage overview",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Link your Evanescent Media account",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "link",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Privately check your storage",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      }
+    ],
+    "partner-1": [],
+    "partner-2": []
+  },
+  "home": {
+    "global": [],
+    "home": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Set or clear your AFK status",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "afk",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "reason",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check a member's AFK status",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "afk-status",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a profile avatar",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "avatar",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Ban a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ban",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a profile banner",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "banner",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Set the blog announcement channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "blog-channel",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "destination",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Remove a private bookmark",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "bookmark-delete",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "message_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View your private message bookmarks",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "bookmarks",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Cancel your scheduled job or a server announcement",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "cancel-schedule",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "job_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a moderation case and its latest reason edits",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "case",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "number",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Correct a reason without overwriting its edit history",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "case-edit",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "number",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "List moderation cases, including departed members",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "cases",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user_id",
+              "required": false,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "before",
+              "required": false,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Run a saved text response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Remove a custom response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom-delete",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Save an administrator-defined text response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom-set",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "List enabled modules",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "help",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View recent moderation cases for a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "history",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media member action",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-account",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member_id",
+              "required": true,
+              "type": 4
+            },
+            {
+              "choices": [
+                {
+                  "name": "Suspend usage",
+                  "value": "suspend"
+                },
+                {
+                  "name": "Restore access",
+                  "value": "restore"
+                },
+                {
+                  "name": "Delete with 30-day recovery",
+                  "value": "delete"
+                }
+              ],
+              "description": "…",
+              "name": "operation",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Approve your pending action with the email code",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-confirm",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media invite",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-invite",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "email",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Owner-only storage overview",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Kick a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "kick",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Link your Evanescent Media account",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "link",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Lock the default role's send permission",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "lock",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check bot latency",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ping",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Create a two-option poll",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "poll",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "question",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "first",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "second",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Delete recent messages in this channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "purge",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 100,
+              "min_value": 1,
+              "name": "count",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Schedule a personal DM reminder",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "remind",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 1,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Toggle the self-service role",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "role",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Post a self-service role button",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "role-panel",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Schedule a one-time channel announcement",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "schedule",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "channel",
+              "required": true,
+              "type": 7
+            },
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 1,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 60,
+              "name": "repeat_minutes",
+              "required": false,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View server information and statistics",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "serverinfo",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Set channel slowmode in seconds",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "slowmode",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 21600,
+              "min_value": 0,
+              "name": "seconds",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Privately check your storage",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Open a private support ticket",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Close a ticket channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket-close",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Export the messages you can see in this ticket",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket-transcript",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Timeout a member; zero minutes removes it",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "timeout",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "max_value": 40320,
+              "min_value": 0,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Create a Discord timestamp from an ISO 8601 date",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "timestamp",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "date",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Translate explicitly supplied text using configured provider",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "translate",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "language",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "consent",
+              "required": true,
+              "type": 5
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Restore the previous default-role send permission",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "unlock",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check how long the bot has been running",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "uptime",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View basic member information",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "userinfo",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Record a moderation warning",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "warn",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "Bookmark message",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "Report message",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      }
+    ],
+    "partner-1": [],
+    "partner-2": []
+  },
+  "home-federation": {
+    "global": [],
+    "home": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Set or clear your AFK status",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "afk",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "reason",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check a member's AFK status",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "afk-status",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: allow sharing selected ban cases to a server",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-opt-in",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: revoke both servers’ consent to relay alerts",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-opt-out",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Review and relay an applied ban with a new shareable reason",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-share",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "case_number",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "Write a new reason safe to share. No private details.",
+              "name": "public_reason",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "Set to True to send the reason and user ID to another server.",
+              "name": "confirm",
+              "required": true,
+              "type": 5
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a profile avatar",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "avatar",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Ban a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ban",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a profile banner",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "banner",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Set the blog announcement channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "blog-channel",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "destination",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Remove a private bookmark",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "bookmark-delete",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "message_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View your private message bookmarks",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "bookmarks",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Cancel your scheduled job or a server announcement",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "cancel-schedule",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "job_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a moderation case and its latest reason edits",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "case",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "number",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Correct a reason without overwriting its edit history",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "case-edit",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "number",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "List moderation cases, including departed members",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "cases",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user_id",
+              "required": false,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "before",
+              "required": false,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Run a saved text response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Remove a custom response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom-delete",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Save an administrator-defined text response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom-set",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "List enabled modules",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "help",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View recent moderation cases for a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "history",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media member action",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-account",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member_id",
+              "required": true,
+              "type": 4
+            },
+            {
+              "choices": [
+                {
+                  "name": "Suspend usage",
+                  "value": "suspend"
+                },
+                {
+                  "name": "Restore access",
+                  "value": "restore"
+                },
+                {
+                  "name": "Delete with 30-day recovery",
+                  "value": "delete"
+                }
+              ],
+              "description": "…",
+              "name": "operation",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Approve your pending action with the email code",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-confirm",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media invite",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-invite",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "email",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Owner-only storage overview",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Kick a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "kick",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Link your Evanescent Media account",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "link",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Lock the default role's send permission",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "lock",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check bot latency",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ping",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Create a two-option poll",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "poll",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "question",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "first",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "second",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Delete recent messages in this channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "purge",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 100,
+              "min_value": 1,
+              "name": "count",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Schedule a personal DM reminder",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "remind",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 1,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Toggle the self-service role",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "role",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Post a self-service role button",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "role-panel",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Schedule a one-time channel announcement",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "schedule",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "channel",
+              "required": true,
+              "type": 7
+            },
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 1,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 60,
+              "name": "repeat_minutes",
+              "required": false,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View server information and statistics",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "serverinfo",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Set channel slowmode in seconds",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "slowmode",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 21600,
+              "min_value": 0,
+              "name": "seconds",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Privately check your storage",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Open a private support ticket",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Close a ticket channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket-close",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Export the messages you can see in this ticket",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket-transcript",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Timeout a member; zero minutes removes it",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "timeout",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "max_value": 40320,
+              "min_value": 0,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Create a Discord timestamp from an ISO 8601 date",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "timestamp",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "date",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Translate explicitly supplied text using configured provider",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "translate",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "language",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "consent",
+              "required": true,
+              "type": 5
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Restore the previous default-role send permission",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "unlock",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check how long the bot has been running",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "uptime",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View basic member information",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "userinfo",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Record a moderation warning",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "warn",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "Bookmark message",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "Report message",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      }
+    ],
+    "partner-1": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: opt in with a private moderation channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-intake",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "channel",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: revoke both servers’ consent to relay alerts",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-opt-out",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      }
+    ],
+    "partner-2": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: opt in with a private moderation channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-intake",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "channel",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: revoke both servers’ consent to relay alerts",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-opt-out",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      }
+    ]
+  },
+  "home-user-install": {
+    "global": [
+      {
+        "payload": {
+          "contexts": [
+            0,
+            1,
+            2
+          ],
+          "default_member_permissions": null,
+          "description": "View your Discord avatar anywhere",
+          "dm_permission": true,
+          "integration_types": [
+            1
+          ],
+          "name": "my-avatar",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": [
+            0,
+            1,
+            2
+          ],
+          "default_member_permissions": null,
+          "description": "View your bookmarks anywhere",
+          "dm_permission": true,
+          "integration_types": [
+            1
+          ],
+          "name": "my-bookmarks",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": [
+            0,
+            1,
+            2
+          ],
+          "default_member_permissions": null,
+          "description": "Check bot latency anywhere",
+          "dm_permission": true,
+          "integration_types": [
+            1
+          ],
+          "name": "my-ping",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": [
+            0,
+            1,
+            2
+          ],
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": [
+            1
+          ],
+          "name": "Save private bookmark",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      }
+    ],
+    "home": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Set or clear your AFK status",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "afk",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "reason",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check a member's AFK status",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "afk-status",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a profile avatar",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "avatar",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Ban a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ban",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a profile banner",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "banner",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Set the blog announcement channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "blog-channel",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "destination",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Remove a private bookmark",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "bookmark-delete",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "message_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View your private message bookmarks",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "bookmarks",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Cancel your scheduled job or a server announcement",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "cancel-schedule",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "job_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a moderation case and its latest reason edits",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "case",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "number",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Correct a reason without overwriting its edit history",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "case-edit",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "number",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "List moderation cases, including departed members",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "cases",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user_id",
+              "required": false,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "before",
+              "required": false,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Run a saved text response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Remove a custom response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom-delete",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Save an administrator-defined text response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom-set",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "List enabled modules",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "help",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View recent moderation cases for a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "history",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media member action",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-account",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member_id",
+              "required": true,
+              "type": 4
+            },
+            {
+              "choices": [
+                {
+                  "name": "Suspend usage",
+                  "value": "suspend"
+                },
+                {
+                  "name": "Restore access",
+                  "value": "restore"
+                },
+                {
+                  "name": "Delete with 30-day recovery",
+                  "value": "delete"
+                }
+              ],
+              "description": "…",
+              "name": "operation",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Approve your pending action with the email code",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-confirm",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media invite",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-invite",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "email",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Owner-only storage overview",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Kick a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "kick",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Link your Evanescent Media account",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "link",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Lock the default role's send permission",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "lock",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check bot latency",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ping",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Create a two-option poll",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "poll",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "question",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "first",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "second",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Delete recent messages in this channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "purge",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 100,
+              "min_value": 1,
+              "name": "count",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Schedule a personal DM reminder",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "remind",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 1,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Toggle the self-service role",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "role",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Post a self-service role button",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "role-panel",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Schedule a one-time channel announcement",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "schedule",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "channel",
+              "required": true,
+              "type": 7
+            },
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 1,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 60,
+              "name": "repeat_minutes",
+              "required": false,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View server information and statistics",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "serverinfo",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Set channel slowmode in seconds",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "slowmode",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 21600,
+              "min_value": 0,
+              "name": "seconds",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Privately check your storage",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Open a private support ticket",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Close a ticket channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket-close",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Export the messages you can see in this ticket",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket-transcript",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Timeout a member; zero minutes removes it",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "timeout",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "max_value": 40320,
+              "min_value": 0,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Create a Discord timestamp from an ISO 8601 date",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "timestamp",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "date",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Translate explicitly supplied text using configured provider",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "translate",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "language",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "consent",
+              "required": true,
+              "type": 5
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Restore the previous default-role send permission",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "unlock",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check how long the bot has been running",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "uptime",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View basic member information",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "userinfo",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Record a moderation warning",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "warn",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "Bookmark message",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "Report message",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      }
+    ],
+    "partner-1": [],
+    "partner-2": []
+  },
+  "home-user-install-federation": {
+    "global": [
+      {
+        "payload": {
+          "contexts": [
+            0,
+            1,
+            2
+          ],
+          "default_member_permissions": null,
+          "description": "View your Discord avatar anywhere",
+          "dm_permission": true,
+          "integration_types": [
+            1
+          ],
+          "name": "my-avatar",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": [
+            0,
+            1,
+            2
+          ],
+          "default_member_permissions": null,
+          "description": "View your bookmarks anywhere",
+          "dm_permission": true,
+          "integration_types": [
+            1
+          ],
+          "name": "my-bookmarks",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": [
+            0,
+            1,
+            2
+          ],
+          "default_member_permissions": null,
+          "description": "Check bot latency anywhere",
+          "dm_permission": true,
+          "integration_types": [
+            1
+          ],
+          "name": "my-ping",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": [
+            0,
+            1,
+            2
+          ],
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": [
+            1
+          ],
+          "name": "Save private bookmark",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      }
+    ],
+    "home": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Set or clear your AFK status",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "afk",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "reason",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check a member's AFK status",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "afk-status",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: allow sharing selected ban cases to a server",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-opt-in",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: revoke both servers’ consent to relay alerts",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-opt-out",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Review and relay an applied ban with a new shareable reason",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-share",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "case_number",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "Write a new reason safe to share. No private details.",
+              "name": "public_reason",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "Set to True to send the reason and user ID to another server.",
+              "name": "confirm",
+              "required": true,
+              "type": 5
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a profile avatar",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "avatar",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Ban a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ban",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a profile banner",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "banner",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Set the blog announcement channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "blog-channel",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "destination",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Remove a private bookmark",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "bookmark-delete",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "message_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View your private message bookmarks",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "bookmarks",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Cancel your scheduled job or a server announcement",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "cancel-schedule",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "job_id",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View a moderation case and its latest reason edits",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "case",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "number",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Correct a reason without overwriting its edit history",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "case-edit",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "number",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "List moderation cases, including departed members",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "cases",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user_id",
+              "required": false,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "min_value": 1,
+              "name": "before",
+              "required": false,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Run a saved text response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Remove a custom response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom-delete",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Save an administrator-defined text response",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "custom-set",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "name",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "List enabled modules",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "help",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View recent moderation cases for a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "history",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media member action",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-account",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member_id",
+              "required": true,
+              "type": 4
+            },
+            {
+              "choices": [
+                {
+                  "name": "Suspend usage",
+                  "value": "suspend"
+                },
+                {
+                  "name": "Restore access",
+                  "value": "restore"
+                },
+                {
+                  "name": "Delete with 30-day recovery",
+                  "value": "delete"
+                }
+              ],
+              "description": "…",
+              "name": "operation",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Approve your pending action with the email code",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-confirm",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Request a Media invite",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-invite",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "email",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Owner-only storage overview",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "host-storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Kick a member",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "kick",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Link your Evanescent Media account",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "link",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "code",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Lock the default role's send permission",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "lock",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check bot latency",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ping",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Create a two-option poll",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "poll",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "question",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "first",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "second",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Delete recent messages in this channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "purge",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 100,
+              "min_value": 1,
+              "name": "count",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Schedule a personal DM reminder",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "remind",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 1,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Toggle the self-service role",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "role",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Post a self-service role button",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "role-panel",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Schedule a one-time channel announcement",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "schedule",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "channel",
+              "required": true,
+              "type": 7
+            },
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 1,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "max_value": 43200,
+              "min_value": 60,
+              "name": "repeat_minutes",
+              "required": false,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View server information and statistics",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "serverinfo",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Set channel slowmode in seconds",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "slowmode",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "max_value": 21600,
+              "min_value": 0,
+              "name": "seconds",
+              "required": true,
+              "type": 4
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": 0,
+          "description": "Privately check your storage",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "storage",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Open a private support ticket",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Close a ticket channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket-close",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Export the messages you can see in this ticket",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "ticket-transcript",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Timeout a member; zero minutes removes it",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "timeout",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "max_value": 40320,
+              "min_value": 0,
+              "name": "minutes",
+              "required": true,
+              "type": 4
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Create a Discord timestamp from an ISO 8601 date",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "timestamp",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "date",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Translate explicitly supplied text using configured provider",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "translate",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "language",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "text",
+              "required": true,
+              "type": 3
+            },
+            {
+              "description": "…",
+              "name": "consent",
+              "required": true,
+              "type": 5
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Restore the previous default-role send permission",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "unlock",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Check how long the bot has been running",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "uptime",
+          "nsfw": false,
+          "options": [],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "View basic member information",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "userinfo",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "user",
+              "required": true,
+              "type": 6
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "public"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Record a moderation warning",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "warn",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "member",
+              "required": true,
+              "type": 6
+            },
+            {
+              "description": "…",
+              "name": "reason",
+              "required": true,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "Bookmark message",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "Report message",
+          "nsfw": false,
+          "type": 3
+        },
+        "success_reply": "private"
+      }
+    ],
+    "partner-1": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: opt in with a private moderation channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-intake",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "channel",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: revoke both servers’ consent to relay alerts",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-opt-out",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      }
+    ],
+    "partner-2": [
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: opt in with a private moderation channel",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-intake",
+          "nsfw": false,
+          "options": [
+            {
+              "channel_types": [
+                0,
+                5
+              ],
+              "description": "…",
+              "name": "channel",
+              "required": true,
+              "type": 7
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      },
+      {
+        "payload": {
+          "contexts": null,
+          "default_member_permissions": null,
+          "description": "Owner: revoke both servers’ consent to relay alerts",
+          "dm_permission": true,
+          "integration_types": null,
+          "name": "alert-opt-out",
+          "nsfw": false,
+          "options": [
+            {
+              "description": "…",
+              "name": "target_server_id",
+              "required": false,
+              "type": 3
+            }
+          ],
+          "type": 1
+        },
+        "success_reply": "private"
+      }
+    ]
+  }
+}

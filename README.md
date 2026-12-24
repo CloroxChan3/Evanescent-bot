@@ -44,7 +44,7 @@ Suspension stops sign-in and revokes upload keys. Deletion also turns off share 
 
 The existing Media commands keep their original identity checks, owner email approval, and publisher key. Server modules are separate and default **off**. The module configuration is fetched from the owner-only dashboard at `https://img.evanescent.cool/admin/bot/`; the apex site can link there without sharing session cookies. Modules are scoped to the configured home server. Optional global user-install commands are restricted to non-administrative utilities.
 
-Set a third independent 43-character secret, `EVANESCENT_DISCORD_CONFIG_KEY`, in **both** services. With the key absent or configuration stale for 90 seconds, new modules fail closed. The existing Media bridge still works. The dashboard shows configuration sync, not guaranteed gateway health.
+Set a dedicated independent 43-character secret, `EVANESCENT_DISCORD_CONFIG_KEY`, in **both** services. With the key absent or configuration stale for 90 seconds, new modules fail closed. The existing Media bridge still works. The dashboard shows configuration sync, not guaranteed gateway health.
 
 | Module | Commands or events |
 | --- | --- |
@@ -67,6 +67,79 @@ Modules need granular Discord permissions (Manage Messages, Moderate Members, Ki
 Global user-install utilities are opt-in with `EVANESCENT_USER_INSTALL=1`; enable User Install in the Developer Portal. Commands: `/my-ping`, `/my-avatar`, `/my-bookmarks`, and Save private bookmark. Translation requires `EVANESCENT_TRANSLATION_URL` (prefer a self-hosted LibreTranslate HTTPS endpoint); only submit text you are permitted to share. No message context-menu translation sends other people's text automatically. The bot stores bookmark URLs, warnings, pending jobs, custom responses, feed cursors and temporary channel IDs in `EVANESCENT_BOT_STATE` (default `state/bot.sqlite3`). Protect/backup that file, do not commit it, and configure deletion/retention policies before a public rollout. No raw chat bodies are collected by event logs. Ticket transcripts are explicitly exported by a participant, not retained in bot storage.
 
 Run one bot process per state database. Test on a private server first; live Discord and production web deployment require separate approval and credentials. If upgrading from the bridge-only release, install the website migration first. Bot modules default off; enable one at a time after checking permissions. Community engagement systems (leveling, starboard, birthday automation, giveaways and daily questions) are excluded.
+
+### Built-in feature registry (V2 phase 1)
+
+The bot still uses the existing Discord application-command tree and the same
+13 dashboard switches, default off. Each command-owning feature has a small
+registration file in [`cogs/`](cogs), with a static allowlist in
+[`cogs/registry.py`](cogs/registry.py). These are built-in feature registrars,
+not dynamically loaded third-party extensions. The registry records command
+ownership from the actual tree registrations. AutoMod, welcome, voice and feeds
+are explicitly listed as hook-only features; their existing handlers and
+background tasks remain in the `Modules` runtime facade for phase 1. The
+facade also retains the permissions, store, worker, and configuration boundaries.
+Media and federation command registration and independent service scopes are
+unchanged.
+
+Commands are registered once at startup. Dashboard switches gate execution, not
+command registration, so toggling does not trigger a Discord sync or dynamically
+unload a cog. Running background tasks retain their existing invocation checks;
+switching does not cancel already-started work. Malformed successful config
+responses, explicit configuration access denial and missing credentials disable
+modules until a valid refresh; transport failures retain only the bounded,
+90-second last-valid snapshot. No new permission or storage schema is introduced.
+
+`/help` remains public in the home guild and shows the read-only module catalog:
+configured on/off (or last known state) and available, disabled, stale or
+unavailable. Here “available” means enabled with fresh valid settings, not that
+Discord permissions, a configured resource or an external provider are healthy.
+No private configuration values or owner command details are exposed.
+
+To compare command registrations locally without a Discord connection, run
+`python command_contract.py` with the pinned dependencies. The offline test
+suite compares all five synthetic home/global/federation scenarios to the
+captured baseline fixture and checks actual feature ownership, picker defaults,
+lookup safety, invalid config and no per-toggle registration/sync.
+
+### Explicit V2 staging consumer
+
+The [V2 consumer guide](docs/v2-consumer.md) documents the actual opt-in schema-three
+consumer, exact shared dashboard contract, supported/blocked command matrix,
+lease and authority checks, state and rollout prerequisites. Default V1 remains
+unchanged; V2 has no automatic fallback and is not deployed.
+
+### Prior V2 experimental components
+
+The [V2 roadmap](docs/V2_ROADMAP.md) tracks implementation status. The current
+source snapshot also contains standalone deny-only policy and Media projection,
+warning-points review, inactive configuration runtime, private report core,
+and an unofficial AniList client/announcement/group prototype. Warning points, private reports, modmail and aliases remain reserved, unregistered
+and inactive. The prior schema-two prototype is retained for regression tests.
+The schema-three consumer is explicit opt-in and not deployed; its partial
+compatibility matrix lists the exact supported paths. The existing V1 command
+contract remains unchanged.
+
+Prior schema-two cross-contract regression uses the exact archived Media schema-two
+validator, which reserved reports, modmail and AniList off. The new schema-three
+consumer always tests its exact vendored shared fixture independently. To include
+the seven previous compatibility regressions, point the test-only environment variable
+at the archived schema-two Media candidate's `app/host` directory and run the pinned suite:
+
+```sh
+EVANESCENT_TEST_MEDIA_CONTRACT_ROOT=/path/to/archived/schema2/media/app/host \
+EVANESCENT_TEST_ANILIST_SCHEMA3_FIXTURE=tests/bot_config_v2_shared_fixture.json \
+python -m unittest -v
+```
+
+The test harness verifies both Media source file hashes before loading its
+pure validator. It does not run Django, request a service lease, contact Discord
+or AniList, or authorize a live command. Without the Media path the cross-contract
+cases are skipped by design. The prior r4 snapshot passed 241 tests with the archived schema-two Media
+validator supplied and received unanimous staging GO, not approval to activate V2.
+The current r7 candidate passed 311/311 with both exact fixtures, zero skips.
+Its new runtime integration is separately reviewed; nothing has been deployed. Production cutover and GitHub publication are not part of this
+experimental snapshot.
 
 ## Reply visibility
 
